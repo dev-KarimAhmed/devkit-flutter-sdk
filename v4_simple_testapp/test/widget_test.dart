@@ -21,6 +21,10 @@ void main() {
     expect(find.text('Get Analytics'), findsOneWidget);
     expect(find.text('Create Branding'), findsOneWidget);
     expect(find.text('Get Room Events'), findsOneWidget);
+    expect(find.byKey(const Key('room-id-input')), findsOneWidget);
+    expect(find.byKey(const Key('project-id-input')), findsOneWidget);
+    expect(find.byKey(const Key('recording-id-input')), findsOneWidget);
+    expect(find.byKey(const Key('room-name-input')), findsOneWidget);
   });
 
   testWidgets('runs every V4 endpoint action through the injected client', (
@@ -44,20 +48,23 @@ void main() {
           },
         ),
       );
-    final client = VCloudClient(
+    final client = VCloudClient.fromConfig(
+      const VCloudConfig(apiKey: 'project-key', secretKey: 'project-secret'),
       dio: dio,
-      organization: const VCloudOrganizationCredentials(
+    );
+    final organizationClient = VCloudClient.fromConfig(
+      const VCloudConfig(
         apiKey: 'organization-key',
         secretKey: 'organization-secret',
       ),
-      project: const VCloudProjectCredentials(
-        apiKey: 'project-key',
-        secretKey: 'project-secret',
-      ),
+      dio: dio,
     );
     addTearDown(client.close);
+    addTearDown(organizationClient.close);
 
-    await tester.pumpWidget(VCloudTestApp(client: client));
+    await tester.pumpWidget(
+      VCloudTestApp(client: client, organizationClient: organizationClient),
+    );
 
     const labels = <String>[
       'Create Project',
@@ -126,9 +133,12 @@ void main() {
       calls.map((call) => call.uri.path),
       contains(startsWith('/api/v4/projects/update_project/')),
     );
-    expect(calls.first.headers['key'], 'organization-key');
     expect(
-      calls.skip(1).every((call) => call.headers['key'] == 'project-key'),
+      calls.take(5).every((call) => call.headers['key'] == 'organization-key'),
+      isTrue,
+    );
+    expect(
+      calls.skip(5).every((call) => call.headers['key'] == 'project-key'),
       isTrue,
     );
   });

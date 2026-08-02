@@ -8,29 +8,44 @@ import 'config.dart';
 void main() => runApp(const VCloudTestApp());
 
 class VCloudTestApp extends StatelessWidget {
-  const VCloudTestApp({super.key, this.client});
+  const VCloudTestApp({super.key, this.client, this.organizationClient});
 
+  /// Client authenticated with the project API key.
   final VCloudClient? client;
+
+  /// Client authenticated with the organization API key.
+  final VCloudClient? organizationClient;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    home: VCloudTestPage(client: client),
+    home: VCloudTestPage(
+      client: client,
+      organizationClient: organizationClient,
+    ),
   );
 }
 
 class VCloudTestPage extends StatefulWidget {
-  const VCloudTestPage({super.key, this.client});
+  const VCloudTestPage({super.key, this.client, this.organizationClient});
 
   final VCloudClient? client;
+  final VCloudClient? organizationClient;
 
   @override
   State<VCloudTestPage> createState() => _VCloudTestPageState();
 }
 
 class _VCloudTestPageState extends State<VCloudTestPage> {
-  late final VCloudClient _client;
-  late final bool _ownsClient;
+  late final VCloudClient _projectClient;
+  late final VCloudClient _organizationClient;
+  late final bool _ownsProjectClient;
+  late final bool _ownsOrganizationClient;
+  late final TextEditingController _organizationIdController;
+  late final TextEditingController _projectIdController;
+  late final TextEditingController _roomIdController;
+  late final TextEditingController _recordingIdController;
+  late final TextEditingController _roomNameController;
   String? _roomId;
   String _output = 'Ready. Select an endpoint to run.';
   bool _busy = false;
@@ -38,29 +53,56 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
   @override
   void initState() {
     super.initState();
-    _ownsClient = widget.client == null;
-    _client =
+    _organizationIdController = TextEditingController(
+      text: Config.organizationId,
+    );
+    _projectIdController = TextEditingController(text: Config.projectId);
+    _roomIdController = TextEditingController(text: Config.roomId);
+    _recordingIdController = TextEditingController(text: Config.recordingId);
+    _roomNameController = TextEditingController(
+      text: 'Flutter V4 SDK test room',
+    );
+    _ownsProjectClient = widget.client == null;
+    _projectClient =
         widget.client ??
-        VCloudClient(
-          organization: VCloudOrganizationCredentials(
+        VCloudClient.fromConfig(
+          VCloudConfig(
+            apiKey: Config.projectApiKey,
+            secretKey: Config.secretKey,
+            baseUrl: Config.baseUrl,
+          ),
+        );
+    _ownsOrganizationClient =
+        widget.organizationClient == null && widget.client == null;
+    _organizationClient =
+        widget.organizationClient ??
+        widget.client ??
+        VCloudClient.fromConfig(
+          VCloudConfig(
             apiKey: Config.organizationApiKey,
             secretKey: Config.organizationSecretKey,
+            baseUrl: Config.baseUrl,
           ),
-          project: VCloudProjectCredentials(
-            apiKey: Config.projectApiKey,
-            secretKey: Config.projectSecretKey,
-          ),
-          baseUrl: Config.baseUrl,
         );
   }
 
   @override
   void dispose() {
-    if (_ownsClient) _client.close();
+    if (_ownsProjectClient) _projectClient.close();
+    if (_ownsOrganizationClient) _organizationClient.close();
+    _organizationIdController.dispose();
+    _projectIdController.dispose();
+    _roomIdController.dispose();
+    _recordingIdController.dispose();
+    _roomNameController.dispose();
     super.dispose();
   }
 
-  String get _roomIdForLookup => _roomId ?? Config.roomId;
+  String get _organizationId => _organizationIdController.text.trim();
+  String get _projectId => _projectIdController.text.trim();
+  String get _recordingId => _recordingIdController.text.trim();
+  String get _roomName => _roomNameController.text.trim();
+  String get _roomIdForLookup => _roomId ?? _roomIdController.text.trim();
 
   String get _uniqueRoomId =>
       'flutter-v4-${DateTime.now().millisecondsSinceEpoch}';
@@ -68,13 +110,13 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
   String get _scheduledStart =>
       DateTime.now().toUtc().add(const Duration(minutes: 10)).toIso8601String();
 
-  V4RoomMetadata get _metadata => const V4RoomMetadata(
+  RoomMetadata get _metadata => const RoomMetadata(
     roomTitle: 'Flutter V4 SDK test room',
     welcomeMessage: 'Created by the local V4 SDK test app.',
   );
 
-  V4UserInfo get _testUser =>
-      const V4UserInfo(name: 'Flutter SDK tester', role: 'attendee');
+  RoomUserInfo get _testUser =>
+      const RoomUserInfo(name: 'Flutter SDK tester', role: 'attendee');
 
   Future<void> _run(String label, Future<Object> Function() request) async {
     if (_busy) return;
@@ -102,146 +144,173 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
   }
 
   String _formatResponse(Object response) {
-    if (response is RecordingDownload) {
-      return 'Downloaded ${response.bytes.length} bytes'
-          '${response.fileName == null ? '' : ' (${response.fileName})'}';
+    if (response is Map || response is List) {
+      return const JsonEncoder.withIndent('  ').convert(response);
     }
-    return const JsonEncoder.withIndent('  ').convert(response);
+    return response.toString();
   }
 
   List<_EndpointAction> get _actions => <_EndpointAction>[
     _EndpointAction(
       'Create Project',
-      () => _client.projects.createProject(
-        organizationId: Config.organizationId,
-        projectName: 'Flutter V4 SDK test project',
+      () => _organizationClient.projects.create(
+        CreateProjectParams(
+          organizationId: _organizationId,
+          projectName: 'Flutter V4 SDK test project',
+        ),
       ),
     ),
     _EndpointAction(
       'Get Project',
-      () => _client.projects.getProject(Config.projectId),
+      () => _organizationClient.projects.get(_projectId),
     ),
     _EndpointAction(
       'Get Projects',
-      () => _client.projects.getProjects(Config.organizationId),
+      () =>
+          _organizationClient.projects.getAll(organizationId: _organizationId),
     ),
     _EndpointAction(
       'Update Project',
-      () => _client.projects.updateProject(
-        Config.projectId,
-        updates: const {'project_name': 'Flutter V4 SDK test project'},
-      ),
+      () => _organizationClient.projects.update(_projectId, const {
+        'project_name': 'Flutter V4 SDK test project',
+      }),
     ),
     _EndpointAction(
       'Update Project Status',
-      () => _client.projects.updateProjectStatus(
-        Config.projectId,
-        status: 'active',
+      () => _organizationClient.projects.updateStatus(
+        _projectId,
+        ProjectStatus.active,
       ),
     ),
     _EndpointAction(
       'Create Invitation Link',
-      () => _client.rooms.createInvitationLink(
-        roomId: _roomIdForLookup,
-        role: V4InvitationRole.attendee,
+      () => _projectClient.rooms.createInvitationLink(
+        InvitationLinkParams(
+          roomId: _roomIdForLookup,
+          role: InvitationRole.viewer,
+        ),
       ),
     ),
     _EndpointAction(
       'Create Quick Audio Room',
-      () => _client.rooms.createQuickAudioRoom(
-        projectId: Config.projectId,
-        clientRoomId: _uniqueRoomId,
-        metadata: _metadata,
+      () => _projectClient.rooms.createQuickAudioRoom(
+        CreateQuickRoomParams(
+          projectId: _projectId,
+          clientRoomId: _uniqueRoomId,
+          name: _roomName,
+          metadata: _metadata,
+        ),
       ),
     ),
     _EndpointAction(
       'Create Quick Video Room',
-      () => _client.rooms.createQuickVideoRoom(
-        projectId: Config.projectId,
-        clientRoomId: _uniqueRoomId,
-        metadata: _metadata,
+      () => _projectClient.rooms.createQuickVideoRoom(
+        CreateQuickRoomParams(
+          projectId: _projectId,
+          clientRoomId: _uniqueRoomId,
+          name: _roomName,
+          metadata: _metadata,
+        ),
       ),
     ),
     _EndpointAction(
       'Create Scheduled Audio Room',
-      () => _client.rooms.createScheduledAudioRoom(
-        projectId: Config.projectId,
-        clientRoomId: _uniqueRoomId,
-        startAt: _scheduledStart,
-        metadata: _metadata,
+      () => _projectClient.rooms.createScheduleAudioRoom(
+        CreateScheduleRoomParams(
+          projectId: _projectId,
+          clientRoomId: _uniqueRoomId,
+          name: _roomName,
+          startAt: _scheduledStart,
+          emptyTimeout: 300,
+          metadata: _metadata,
+        ),
       ),
     ),
     _EndpointAction(
       'Create Scheduled Video Room',
-      () => _client.rooms.createScheduledVideoRoom(
-        projectId: Config.projectId,
-        clientRoomId: _uniqueRoomId,
-        startAt: _scheduledStart,
-        metadata: _metadata,
+      () => _projectClient.rooms.createScheduleVideoRoom(
+        CreateScheduleRoomParams(
+          projectId: _projectId,
+          clientRoomId: _uniqueRoomId,
+          name: _roomName,
+          startAt: _scheduledStart,
+          emptyTimeout: 300,
+          metadata: _metadata,
+        ),
       ),
     ),
-    _EndpointAction('End Room', () => _client.rooms.endRoom(_roomIdForLookup)),
+    _EndpointAction(
+      'End Room',
+      () => _projectClient.rooms.endRoom(_roomIdForLookup),
+    ),
     _EndpointAction(
       'Fetch Past Rooms',
-      () => _client.rooms.fetchPastRooms(
-        roomIds: <String>[_roomIdForLookup],
-        limit: 10,
+      () => _projectClient.rooms.fetchPastRooms(
+        FetchPastRoomsParams(
+          projectId: _projectId,
+          roomIds: <String>[_roomIdForLookup],
+          limit: 10,
+        ),
       ),
     ),
     _EndpointAction(
       'Get Active Room Info',
-      () => _client.rooms.getActiveRoomInfo(_roomIdForLookup),
+      () => _projectClient.rooms.getActiveRoomInfo(_roomIdForLookup),
     ),
     _EndpointAction(
       'Get All Active Rooms',
-      () => _client.rooms.getActiveRoomsInfo(),
+      () => _projectClient.rooms.getAllActiveRooms(),
     ),
     _EndpointAction(
       'Join Room',
-      () =>
-          _client.rooms.joinRoom(roomId: _roomIdForLookup, userInfo: _testUser),
+      () => _projectClient.rooms.joinRoom(
+        RoomJoinParams(roomId: _roomIdForLookup, userInfo: _testUser),
+      ),
     ),
     _EndpointAction(
       'Get Room Status',
-      () => _client.rooms.getRoomStatus(_roomIdForLookup),
+      () => _projectClient.rooms.getRoomStatus(_roomIdForLookup),
     ),
     _EndpointAction(
       'Start Scheduled Room',
-      () => _client.rooms.startScheduledRoom(_roomIdForLookup),
+      () => _projectClient.rooms.startScheduledRoom(
+        StartScheduleRoomParams(roomId: _roomIdForLookup),
+      ),
     ),
     _EndpointAction(
       'Get Record',
-      () => _client.recordings.getRecord(_roomIdForLookup),
+      () => _projectClient.recordings.getRecording(_roomIdForLookup),
     ),
     _EndpointAction(
       'Get Recording Link',
-      () => _client.recordings.downloadRecording(Config.recordingId),
+      () => _projectClient.recordings.getRecordingLink(_recordingId),
     ),
     _EndpointAction(
       'Get Records',
-      () => _client.recordings.getRecords(Config.projectId),
+      () => _projectClient.recordings.getProjectRecordings(_projectId),
     ),
     _EndpointAction(
       'Get Analytics',
-      () => _client.analytics.getAnalytics(_roomIdForLookup),
+      () => _projectClient.analytics.getAnalytics(_roomIdForLookup),
     ),
     _EndpointAction(
       'Create Branding',
-      () => _client.branding.createBranding(projectId: Config.projectId),
+      () =>
+          _projectClient.branding.create(BrandingParams(projectId: _projectId)),
     ),
     _EndpointAction(
       'Update Branding',
-      () => _client.branding.updateBranding(projectId: Config.projectId),
+      () =>
+          _projectClient.branding.update(BrandingParams(projectId: _projectId)),
     ),
     _EndpointAction(
       'Get Room Events',
-      () => _client.webhooks.getRoomEvents(_roomIdForLookup),
+      () => _projectClient.webhooks.getRoomEvents(_roomIdForLookup),
     ),
     _EndpointAction(
       'Post Room Events',
-      () => _client.webhooks.postRoomEvents(
-        roomId: _roomIdForLookup,
-        userInfo: _testUser,
+      () => _projectClient.webhooks.joinRoom(
+        RoomJoinParams(roomId: _roomIdForLookup, userInfo: _testUser),
       ),
     ),
   ];
@@ -254,7 +323,27 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
-          child: Text('Current room ID: ${_roomId ?? Config.roomId}'),
+          child: Text('Current room ID: ${_roomId ?? "not set yet"}'),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            children: [
+              _input(
+                'Organization ID',
+                'organization-id-input',
+                _organizationIdController,
+              ),
+              _input('Project ID', 'project-id-input', _projectIdController),
+              _input('Room ID', 'room-id-input', _roomIdController),
+              _input(
+                'Recording ID',
+                'recording-id-input',
+                _recordingIdController,
+              ),
+              _input('Room Name', 'room-name-input', _roomNameController),
+            ],
+          ),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -283,6 +372,19 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
     ),
   );
 }
+
+Widget _input(String label, String key, TextEditingController controller) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: TextField(
+        key: Key(key),
+        controller: controller,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+    );
 
 class _EndpointAction {
   const _EndpointAction(this.label, this.request);
