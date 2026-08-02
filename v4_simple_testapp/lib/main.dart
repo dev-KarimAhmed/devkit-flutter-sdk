@@ -42,13 +42,10 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
           },
         ),
       );
-    _client = VCloudClient.fromConfig(
-      const VCloudConfig(
-        apiKey: Config.projectApiKey,
-        secretKey: Config.projectSecretKey,
-          baseUrl: 'https://api.qriib.dev/api/v4',
-      ),
+    _client = VCloudClient(
       dio: dio,
+      apiKey: Config.projectApiKey,
+      baseUrl: Config.baseUrl,
     );
   }
 
@@ -60,14 +57,15 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
 
   Future<void> _createRoom() async {
     await _run(() async {
-      final room = await _client.rooms.createQuickVideoRoom(
-        CreateQuickRoomParams(
+      final room = await _client.createQuickVideoRoom(
+        request: RoomCreationRequest(
           projectId: Config.projectId,
+          moderatorId: Config.moderatorId,
           clientRoomId: 'flutter-test-${DateTime.now().millisecondsSinceEpoch}',
           name: 'Flutter SDK test room',
           maxParticipants: 10,
           emptyTimeout: 300,
-          metadata: const RoomMetadata(
+          metadata: RoomMetadata(
             roomTitle: 'Flutter SDK test room',
             welcomeMessage: 'Created by the local SDK test app.',
           ),
@@ -86,9 +84,11 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
     }
 
     await _run(() async {
-      final response = await _client.rooms.endRoom(roomId);
+      final response = await _client.endRoom(
+        request: EndRoomRequest(roomId: roomId),
+      );
       _output =
-          'End room result\nroomId: $roomId\nended: ${response.ended}\n'
+          'End room result\nroomId: $roomId\n'
           'status: ${response.status}\nmessage: ${response.message}';
     });
   }
@@ -99,7 +99,7 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
     try {
       _transportError = null;
       await action();
-    } on VCloudError catch (error) {
+    } on VCloudException catch (error) {
       _output =
           '${error.runtimeType}: ${error.message}\n'
           'status: ${error.statusCode}\nresponse: ${error.response}\n'
@@ -113,7 +113,7 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('V.cloud v4 test')),
+    appBar: AppBar(title: const Text('V.cloud local SDK test')),
     body: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
