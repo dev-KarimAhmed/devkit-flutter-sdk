@@ -56,24 +56,25 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
   }
 
   Future<void> _createRoom() async {
-    await _run(() async {
-      final room = await _client.createQuickVideoRoom(
-        request: RoomCreationRequest(
-          projectId: Config.projectId,
-          moderatorId: Config.moderatorId,
-          clientRoomId: 'flutter-test-${DateTime.now().millisecondsSinceEpoch}',
-          name: 'Flutter SDK test room',
-          maxParticipants: 10,
-          emptyTimeout: 300,
-          metadata: RoomMetadata(
-            roomTitle: 'Flutter SDK test room',
-            welcomeMessage: 'Created by the local SDK test app.',
-          ),
+    if (_busy) return;
+    setState(() => _busy = true);
+    final room = await _client.createQuickVideoRoom(
+      request: RoomCreationRequest(
+        projectId: Config.projectId,
+        moderatorId: Config.moderatorId,
+        clientRoomId: 'flutter-test-${DateTime.now().millisecondsSinceEpoch}',
+        name: 'Flutter SDK test room',
+        maxParticipants: 10,
+        emptyTimeout: 300,
+        metadata: RoomMetadata(
+          roomTitle: 'Flutter SDK test room',
+          welcomeMessage: 'Created by the local SDK test app.',
         ),
-      );
-      _roomId = room.roomId;
-      _output = 'Room created\nroomId: ${room.roomId}\nlink: ${room.finalLink}';
-    });
+      ),
+    );
+    _roomId = room.roomId;
+    _output = 'Room created\nroomId: ${room.roomId}\nlink: ${room.finalLink}';
+     if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _endRoom() async {
@@ -83,33 +84,17 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
       return;
     }
 
-    await _run(() async {
-      final response = await _client.endRoom(
+     final response = await _client.endRoom(
         request: EndRoomRequest(roomId: roomId),
       );
       _output =
           'End room result\nroomId: $roomId\n'
           'status: ${response.status}\nmessage: ${response.message}';
-    });
+          setState(() {
+            
+          });
   }
 
-  Future<void> _run(Future<void> Function() action) async {
-    if (_busy) return;
-    setState(() => _busy = true); 
-    try {
-      _transportError = null;
-      await action();
-    } on VCloudException catch (error) {
-      _output =
-          '${error.runtimeType}: ${error.message}\n'
-          'status: ${error.statusCode}\nresponse: ${error.response}\n'
-          'transport: ${_transportError ?? 'not available'}';
-    } catch (error) {
-      _output = 'Unexpected error: $error';
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
