@@ -9,7 +9,8 @@ export 'package:vcloud/vcloud.dart'
         V4PastRoomsOrder,
         V4RoomMetadata,
         V4UserInfo,
-        VCloudClient;
+        VCloudClient,
+        VCloudProjectCredentials;
 
 export 'src/meetings/qriib_meet_exception.dart';
 export 'src/meetings/qriib_meetings.dart';
