@@ -23,6 +23,11 @@ It is implementation source, not a separately consumable Dart package. This
 keeps media dependencies separate from `vcloud`, while allowing a published
 `qriib_meet` package to resolve without a local checkout.
 
+The outer link contains meeting credentials but not the signaling endpoint.
+The engine owns a private production endpoint default and exposes neither that
+endpoint nor any server credential through the public API. No API key or API
+secret is included in the package.
+
 This is API-surface concealment, not binary concealment: consumers do not see
 media-vendor names, tokens, or vendor types in `qriib_meet` imports, public
 types, API documentation, or autocomplete. The internal source remains Dart
@@ -35,7 +40,11 @@ The public entry point is `QriibMeetClient`:
 ```dart
 final qriib = QriibMeetClient(vcloudClient);
 
-final room = await qriib.rooms.createQuickVideoRoom(...);
+final room = await qriib.rooms.createQuickVideoRoom(
+  projectId: 'project-id',
+  clientRoomId: 'client-room-id',
+  metadata: const V4RoomMetadata(roomTitle: 'Daily meeting'),
+);
 await qriib.meetings.join(
   context: context,
   finalLink: room.finalLink!,
