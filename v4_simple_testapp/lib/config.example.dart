@@ -11,5 +11,5 @@ class Config {
   static const roomId = 'YOUR_EXISTING_ROOM_ID';
   static const recordingId = 'YOUR_RECORDING_ID';
   static const moderatorId = 'YOUR_MODERATOR_ID';
-  static const baseUrl = 'https://api.qriib.dev/api/v4';
+  static const baseUrl = 'https://api.qriib.dev';
 }

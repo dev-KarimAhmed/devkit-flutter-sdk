@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,19 @@ void main() {
     expect(find.byKey(const Key('project-id-input')), findsOneWidget);
     expect(find.byKey(const Key('recording-id-input')), findsOneWidget);
     expect(find.byKey(const Key('room-name-input')), findsOneWidget);
+    expect(
+      find.byKey(const Key('quick-room-moderator-id-input')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('quick-room-max-participants-input')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('quick-room-empty-timeout-input')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('quick-room-duration-input')), findsOneWidget);
   });
 
   testWidgets('runs every V4 endpoint action through the injected client', (
@@ -48,22 +63,35 @@ void main() {
           },
         ),
       );
-    final client = VCloudClient.fromConfig(
-      const VCloudConfig(apiKey: 'project-key', secretKey: 'project-secret'),
+    final client = VCloudClient(
       dio: dio,
-    );
-    final organizationClient = VCloudClient.fromConfig(
-      const VCloudConfig(
+      organization: const VCloudOrganizationCredentials(
         apiKey: 'organization-key',
         secretKey: 'organization-secret',
       ),
-      dio: dio,
+      project: const VCloudProjectCredentials(
+        apiKey: 'project-key',
+        secretKey: 'project-secret',
+      ),
     );
     addTearDown(client.close);
-    addTearDown(organizationClient.close);
 
-    await tester.pumpWidget(
-      VCloudTestApp(client: client, organizationClient: organizationClient),
+    await tester.pumpWidget(VCloudTestApp(client: client));
+    await tester.enterText(
+      find.byKey(const Key('quick-room-moderator-id-input')),
+      'moderator-1',
+    );
+    await tester.enterText(
+      find.byKey(const Key('quick-room-max-participants-input')),
+      '20',
+    );
+    await tester.enterText(
+      find.byKey(const Key('quick-room-empty-timeout-input')),
+      '1000',
+    );
+    await tester.enterText(
+      find.byKey(const Key('quick-room-duration-input')),
+      '10',
     );
 
     const labels = <String>[
@@ -133,13 +161,77 @@ void main() {
       calls.map((call) => call.uri.path),
       contains(startsWith('/api/v4/projects/update_project/')),
     );
+    expect(calls.first.headers['key'], 'organization-key');
     expect(
-      calls.take(5).every((call) => call.headers['key'] == 'organization-key'),
+      calls.skip(1).every((call) => call.headers['key'] == 'project-key'),
       isTrue,
     );
-    expect(
-      calls.skip(5).every((call) => call.headers['key'] == 'project-key'),
-      isTrue,
+    const scheduledRoomPaths = <String>{
+      '/api/v4/rooms/create_schedule_audio_room',
+      '/api/v4/rooms/create_schedule_video_room',
+    };
+    for (final call in calls.where(
+      (call) => scheduledRoomPaths.contains(call.uri.path),
+    )) {
+      final body = jsonDecode(call.data as String) as Map<String, dynamic>;
+      expect(body['max_participants'], 10);
+      expect(body['empty_timeout'], 300);
+    }
+    const quickRoomPaths = <String>{
+      '/api/v4/rooms/create_quick_audio_room',
+      '/api/v4/rooms/create_quick_video_room',
+    };
+    for (final call in calls.where(
+      (call) => quickRoomPaths.contains(call.uri.path),
+    )) {
+      final body = jsonDecode(call.data as String) as Map<String, dynamic>;
+      expect(body['moderator_id'], 'moderator-1');
+      expect(body['max_participants'], '20');
+      expect(body['empty_timeout'], '1000');
+      expect(
+        body['metadata'],
+        containsPair('room_features', <String, dynamic>{'room_duration': 10}),
+      );
+    }
+  });
+
+  testWidgets('displays a typed V4 validation error', (tester) async {
+    final dio = Dio()
+      ..interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) => handler.reject(
+            DioException(
+              requestOptions: options,
+              response: Response<dynamic>(
+                requestOptions: options,
+                statusCode: 400,
+                data: <String, dynamic>{'message': 'invalid request'},
+              ),
+              type: DioExceptionType.badResponse,
+            ),
+          ),
+        ),
+      );
+    final client = VCloudClient(
+      dio: dio,
+      organization: const VCloudOrganizationCredentials(
+        apiKey: 'organization-key',
+        secretKey: 'organization-secret',
+      ),
+      project: const VCloudProjectCredentials(
+        apiKey: 'project-key',
+        secretKey: 'project-secret',
+      ),
     );
+    addTearDown(client.close);
+
+    await tester.pumpWidget(VCloudTestApp(client: client));
+    final createProject = find.widgetWithText(ElevatedButton, 'Create Project');
+    await tester.ensureVisible(createProject);
+    await tester.tap(createProject);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('ValidationError: '), findsOneWidget);
+    expect(find.textContaining('invalid request'), findsOneWidget);
   });
 }

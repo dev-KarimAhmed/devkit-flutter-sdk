@@ -1,0 +1,26 @@
+name: vcloud_flutter_sdk_meetings
+description: Flutter meeting-launch companion for the V.cloud SDK and meet_tool.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+  flutter: ">=1.17.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  vcloud:
+    path: ../vcloud_flutter_sdk
+  meet_tool:
+    path: ../vconnct-meeting-tool
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  easy_localization: ^3.0.7
+  shared_preferences: ^2.0.7
+
+flutter:
+  uses-material-design: true
