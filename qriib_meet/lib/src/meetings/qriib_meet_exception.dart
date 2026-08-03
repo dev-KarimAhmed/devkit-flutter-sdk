@@ -4,6 +4,12 @@ class QriibMeetException implements Exception {
 
   final String message;
 
+  const QriibMeetException.invalidMeetingLink()
+      : message = 'The meeting link is invalid.';
+
+  const QriibMeetException.expiredMeetingLink()
+      : message = 'The meeting link has expired.';
+
   @override
   String toString() => message;
 }

@@ -12,7 +12,7 @@
 
 - Create `qriib_meet` as a Flutter package; it must be publishable and contain no `path:` or private Git dependency.
 - Depend on hosted `vcloud`, not on `meet_tool`, and keep `vcloud` free of media dependencies.
-- For sibling-repository development only, an uncommitted `dependency_overrides.yaml` may point `vcloud` to `../vcloud_flutter_sdk`; never commit that file or a `path:` entry to `pubspec.yaml`.
+- For sibling-repository development only, an uncommitted `pubspec_overrides.yaml` may point `vcloud` to `../vcloud_flutter_sdk`; never commit that file or a `path:` entry to `pubspec.yaml`.
 - Public exports, README, and examples must not mention media-provider names, raw tokens, or media-provider types.
 - `rooms` delegates to `VCloudClient.rooms`; do not copy REST paths, signing, models, or credential handling.
 - The initial meeting feature includes only camera, microphone, local video, and remote participant video.
