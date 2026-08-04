@@ -34,7 +34,24 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
     ],
     action: () => widget.client.rooms.joinRoom(
       roomId: requiredText(_roomId, 'Room ID'),
-      userInfo: V4UserInfo(name: requiredText(_userName, 'User name')),
+      userInfo: V4UserInfo(
+        name: requiredText(_userName, 'User name'),
+        role: 'attendee',
+        isAdmin: false,
+        isHidden: false,
+      ),
     ),
+    onSuccess: (context, response) async {
+      final finalLink = response['final_link'];
+      if (finalLink is! String || finalLink.isEmpty) {
+        throw const QriibMeetException(
+          'The room response has no meeting link.',
+        );
+      }
+      await widget.client.meetings.join(
+        context: context,
+        finalLink: finalLink,
+      );
+    },
   );
 }

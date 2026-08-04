@@ -7,7 +7,6 @@ import 'create_quick_video_room_page.dart';
 import 'create_scheduled_audio_room_page.dart';
 import 'create_scheduled_video_room_page.dart';
 import 'end_room_page.dart';
-import 'fetch_past_rooms_page.dart';
 import 'get_active_room_info_page.dart';
 import 'get_active_rooms_info_page.dart';
 import 'get_room_status_page.dart';
