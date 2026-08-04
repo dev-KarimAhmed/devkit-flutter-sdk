@@ -33,7 +33,7 @@ dependencies:
 `pubspec.yaml` الخاص بالباكدج المنشورة.
 
 أثناء التطوير المحلي فقط، أنشئ الملف غير المتعقّب
-`qriib_meet/dependency_overrides.yaml`:
+`qriib_meet/pubspec_overrides.yaml`:
 
 ```yaml
 dependency_overrides:
