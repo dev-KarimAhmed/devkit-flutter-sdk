@@ -16,6 +16,13 @@ class QriibMeetings {
     String? userImage,
     VoidCallback? onDisconnected,
   }) async {
+    var dismissed = false;
+    void dismissMeeting() {
+      if (dismissed || !context.mounted) return;
+      dismissed = true;
+      Navigator.of(context).pop();
+    }
+
     final credentials = const FinalLinkParser().parseForTool(finalLink);
     final integrationData = MeetingIntegrationDataModel(
       userName: userName,
@@ -28,6 +35,8 @@ class QriibMeetings {
       chatToken: credentials.chatToken,
       invitationLink: '',
       isProUser: true,
+      onBackFromPreJoin: dismissMeeting,
+      onRoomDisconnected: (_) => dismissMeeting(),
     );
     if (!context.mounted) return;
     await Navigator.of(context).push<void>(
