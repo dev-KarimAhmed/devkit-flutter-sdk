@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:qriib_meet/qriib_meet.dart';
 
@@ -8,29 +7,24 @@ import 'meeting_error_message.dart';
 void main() => runApp(const VCloudTestApp());
 
 class VCloudTestApp extends StatelessWidget {
-  const VCloudTestApp({super.key, this.client});
-
-  final VCloudClient? client;
+  const VCloudTestApp({super.key});
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    home: VCloudTestPage(client: client),
+    home: const VCloudTestPage(),
   );
 }
 
 class VCloudTestPage extends StatefulWidget {
-  const VCloudTestPage({super.key, this.client});
-
-  final VCloudClient? client;
+  const VCloudTestPage({super.key});
 
   @override
   State<VCloudTestPage> createState() => _VCloudTestPageState();
 }
 
 class _VCloudTestPageState extends State<VCloudTestPage> {
-  late final VCloudClient _client;
-  late final bool _ownsClient;
+  late final QriibMeetClient _qriib;
   late final TextEditingController _projectIdController;
   late final TextEditingController _nameController;
   late final TextEditingController _clientRoomIdController;
@@ -53,35 +47,16 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
     _emptyTimeoutController = TextEditingController(text: '1000');
     _roomTitleController = TextEditingController(text: 'Test333 room');
     _welcomeMessageController = TextEditingController(text: 'Welcome to room');
-    _ownsClient = widget.client == null;
-    _client =
-        widget.client ??
-        VCloudClient(
-          dio: Dio()
-            ..interceptors.add(
-              LogInterceptor(
-                requestHeader: false,
-                requestBody: false,
-                responseHeader: false,
-                responseBody: false,
-                logPrint: (message) => debugPrint(message.toString()),
-              ),
-            ),
-          organization: VCloudOrganizationCredentials(
-            apiKey: Config.organizationApiKey,
-            secretKey: Config.organizationSecretKey,
-          ),
-          project: VCloudProjectCredentials(
-            apiKey: Config.projectApiKey,
-            secretKey: Config.projectSecretKey,
-          ),
-          baseUrl: Config.baseUrl,
-        );
+    _qriib = QriibMeetClient.withProjectCredentials(
+      apiKey: Config.projectApiKey,
+      secretKey: Config.projectSecretKey,
+      baseUrl: Config.baseUrl,
+    );
   }
 
   @override
   void dispose() {
-    if (_ownsClient) _client.close();
+    _qriib.close();
     _projectIdController.dispose();
     _nameController.dispose();
     _clientRoomIdController.dispose();
@@ -93,6 +68,8 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
     super.dispose();
   }
 
+
+
   Future<void> _startQuickMeeting() async {
     if (_joining) return;
     setState(() {
@@ -101,8 +78,7 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
     });
 
     try {
-      final qriib = QriibMeetClient(_client);
-      final room = await qriib.rooms.createQuickVideoRoom(
+      final room = await _qriib.rooms.createQuickVideoRoom(
         projectId: _projectIdController.text.trim(),
         name: _nameController.text.trim(),
         clientRoomId: _clientRoomIdController.text.trim(),
@@ -127,7 +103,7 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
       }
       if (!mounted) return;
       setState(() => _status = 'Joining meeting…');
-      await qriib.meetings.join(context: context, finalLink: finalLink);
+      await _qriib.meetings.join(context: context, finalLink: finalLink);
       if (mounted) setState(() => _status = 'Meeting closed.');
     } on QriibMeetException catch (error) {
       if (mounted) setState(() => _status = error.message);

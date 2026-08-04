@@ -26,4 +26,15 @@ void main() {
     expect(credentials.apiKey, 'test-api-key');
     expect(error.message, 'Request rejected');
   });
+
+  test('creates a project-scoped client without exposing Dio', () {
+    final client = QriibMeetClient.withProjectCredentials(
+      apiKey: 'test-api-key',
+      secretKey: 'test-secret-key',
+      baseUrl: 'https://api.example.test',
+    );
+    addTearDown(client.close);
+
+    expect(client.rooms, isA<QriibRooms>());
+  });
 }
