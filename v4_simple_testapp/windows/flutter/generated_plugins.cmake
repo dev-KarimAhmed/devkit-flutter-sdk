@@ -8,8 +8,8 @@ list(APPEND FLUTTER_PLUGIN_LIST
   flutter_inappwebview_windows
   flutter_webrtc
   flutter_window_close
-  livekit_client
   permission_handler_windows
+  qriibkit
   share_plus
   url_launcher_windows
 )

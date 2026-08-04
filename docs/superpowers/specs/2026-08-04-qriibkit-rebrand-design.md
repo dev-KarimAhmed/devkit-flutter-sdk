@@ -23,9 +23,11 @@ workspace is QriibKit.
 ## Explicit non-goals
 
 - Do not rename the underlying third-party protocol, WebRTC binaries, or
-  platform-channel implementation identifiers in this pass. In particular,
-  native plugin classes and Android/iOS package identifiers remain unchanged
-  where changing them could break platform registration.
+  platform-channel implementation identifiers in this pass. Native plugin
+  classes and Android/iOS package identifiers remain unchanged where changing
+  them could break platform registration. The iOS and macOS podspec filenames
+  and spec names are renamed to `qriibkit` only because Flutter locates a
+  federated plugin podspec by the Dart package name.
 - Do not claim the fork removes every internal reference to the original
   upstream project. Its source license and required attribution remain intact.
 - Do not change meeting behaviour or the public Qriib meeting facade.

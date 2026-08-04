@@ -821,13 +821,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.2"
-  livekit_client:
-    dependency: transitive
-    description:
-      path: "../../../Downloads/client-sdk-flutter-2.5.4"
-      relative: true
-    source: path
-    version: "2.5.4"
   logger:
     dependency: transitive
     description:
@@ -1202,6 +1195,13 @@ packages:
       relative: true
     source: path
     version: "0.0.1"
+  qriibkit:
+    dependency: transitive
+    description:
+      path: "../qriibkit"
+      relative: true
+    source: path
+    version: "2.5.4"
   riverpod:
     dependency: transitive
     description:

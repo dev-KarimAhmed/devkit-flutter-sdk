@@ -6,7 +6,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   audioplayers_linux
   flutter_webrtc
   flutter_window_close
-  livekit_client
+  qriibkit
   url_launcher_linux
 )
 
