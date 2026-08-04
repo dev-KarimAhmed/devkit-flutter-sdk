@@ -103,7 +103,6 @@ Future<void> QriibMeetings.join({
   required String finalLink,
   String? userName,
   String? userImage,
-  QriibMeetingConfiguration? configuration,
   VoidCallback? onDisconnected,
 });
 ```
@@ -111,9 +110,9 @@ Future<void> QriibMeetings.join({
 لا تستقبل `join` أي token مفكوك أو endpoint أو إعدادات اتصال. تحصل على
 `finalLink` جديد من عملية الغرف في كل مرة، لأن الرابط قد تنتهي صلاحيته.
 
-`configuration` اختيارية وتتحكم في ألوان وأيقونات الشاشة الافتراضية، أو تستبدل
-بطاقات المشاركين والشريط العلوي وأزرار التحكم عبر builders. كل هذه الـ APIs
-تستخدم أنواع Qriib فقط؛ لا يحتاج التطبيق لاستيراد محرك الوسائط.
+أداة الاجتماعات المضمنة هي المسؤولة عن شاشة ما قبل الانضمام والصلاحيات
+والكاميرا/الصوت والمشاركين. لا يحتاج التطبيق إلى تمرير token مفكوك أو أنواع
+LiveKit أو إعدادات شاشة الاجتماع.
 
 ## 4. غلاف عمليات الغرف
 
