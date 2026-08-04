@@ -12,7 +12,8 @@ class MediaMeetingEngine implements MeetingEngine {
 
   @override
   Future<MeetingEngineSession> connect(
-      EngineJoinCredentials credentials) async {
+    EngineJoinCredentials credentials,
+  ) async {
     final room = Room();
     await room.connect(_signalUrl, credentials.connectionToken);
     await room.localParticipant?.setCameraEnabled(true);

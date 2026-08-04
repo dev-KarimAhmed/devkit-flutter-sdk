@@ -27,7 +27,7 @@ class QriibMeetings {
   }) async {
     final credentials = const FinalLinkParser().parse(finalLink);
     final permissions =
-        await [Permission.camera, Permission.microphone].request();
+        await <Permission>[Permission.camera, Permission.microphone].request();
     if (permissions.values.any((status) => !status.isGranted)) {
       throw const QriibMeetException(
         'Camera and microphone permissions are required to join a meeting.',
@@ -46,4 +46,5 @@ class QriibMeetings {
     );
     onDisconnected?.call();
   }
+
 }

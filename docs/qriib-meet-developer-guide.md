@@ -59,10 +59,7 @@ qriib_meet/
       meetings/qriib_meetings.dart
       meetings/qriib_meet_exception.dart
       engine/final_link_parser.dart
-      engine/meeting_engine.dart
-      engine/media_meeting_engine.dart
       engine/meeting_screen.dart
-      engine/meeting_participant_tile.dart
   test/
     qriib_meet_client_test.dart
     rooms/qriib_rooms_test.dart

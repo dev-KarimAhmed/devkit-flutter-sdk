@@ -13,3 +13,13 @@ class QriibMeetException implements Exception {
   @override
   String toString() => message;
 }
+
+/// A meeting session could not be started or continued.
+class QriibSessionException extends QriibMeetException {
+  const QriibSessionException(super.message);
+}
+
+/// The meeting service could not be reached.
+class QriibNetworkException extends QriibMeetException {
+  const QriibNetworkException(super.message);
+}
