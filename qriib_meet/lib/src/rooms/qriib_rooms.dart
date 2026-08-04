@@ -55,8 +55,8 @@ class QriibRooms {
     required String clientRoomId,
     required String startAt,
     required V4RoomMetadata metadata,
-    int? maxParticipants,
-    int? emptyTimeout,
+    Object? maxParticipants,
+    Object? emptyTimeout,
   }) =>
       delegate.createScheduledAudioRoom(
         projectId: projectId,
@@ -72,8 +72,8 @@ class QriibRooms {
     required String clientRoomId,
     required String startAt,
     required V4RoomMetadata metadata,
-    int? maxParticipants,
-    int? emptyTimeout,
+    Object? maxParticipants,
+    Object? emptyTimeout,
   }) =>
       delegate.createScheduledVideoRoom(
         projectId: projectId,

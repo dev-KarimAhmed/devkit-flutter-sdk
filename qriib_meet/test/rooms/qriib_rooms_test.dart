@@ -31,6 +31,24 @@ void main() {
     expect(captured!.uri.path, '/api/v4/rooms/room_status');
     expect(captured!.uri.queryParameters['room_id'], 'room-1');
   });
+
+  test('scheduled rooms preserve string timeout values', () async {
+    RequestOptions? captured;
+    final rooms = _rooms((options) => captured = options);
+
+    await rooms.createScheduledVideoRoom(
+      projectId: 'project-1',
+      clientRoomId: 'client-room-1',
+      startAt: '2026-12-31T06:16',
+      maxParticipants: '20',
+      emptyTimeout: '300',
+      metadata: const V4RoomMetadata(roomTitle: 'Daily'),
+    );
+
+    final body = jsonDecode(captured!.data as String) as Map<String, dynamic>;
+    expect(body['max_participants'], '20');
+    expect(body['empty_timeout'], '300');
+  });
 }
 
 QriibRooms _rooms(void Function(RequestOptions options) capture) {

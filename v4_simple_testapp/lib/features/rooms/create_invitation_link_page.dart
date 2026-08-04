@@ -1,0 +1,49 @@
+import 'package:flutter/material.dart';
+import 'package:qriib_meet/qriib_meet.dart';
+
+import '../../ui/endpoint_page.dart';
+import '../../ui/room_form_helpers.dart';
+
+class CreateInvitationLinkPage extends StatefulWidget {
+  const CreateInvitationLinkPage({required this.client, super.key});
+
+  final QriibMeetClient client;
+
+  @override
+  State<CreateInvitationLinkPage> createState() =>
+      _CreateInvitationLinkPageState();
+}
+
+class _CreateInvitationLinkPageState extends State<CreateInvitationLinkPage> {
+  final _roomId = TextEditingController();
+  V4InvitationRole _role = V4InvitationRole.attendee;
+
+  @override
+  void dispose() {
+    _roomId.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => EndpointPage(
+    title: 'Create invitation link',
+    description: 'Generate a shareable link for an existing room.',
+    fields: [
+      EndpointTextField(controller: _roomId, label: 'Room ID'),
+      DropdownButtonFormField<V4InvitationRole>(
+        initialValue: _role,
+        decoration: const InputDecoration(labelText: 'Invitation role'),
+        items: V4InvitationRole.values
+            .map(
+              (role) => DropdownMenuItem(value: role, child: Text(role.name)),
+            )
+            .toList(),
+        onChanged: (role) => setState(() => _role = role!),
+      ),
+    ],
+    action: () => widget.client.rooms.createInvitationLink(
+      roomId: requiredText(_roomId, 'Room ID'),
+      role: _role,
+    ),
+  );
+}

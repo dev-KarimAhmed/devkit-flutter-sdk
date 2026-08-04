@@ -5,6 +5,8 @@ import '../engine/final_link_parser.dart';
 import '../engine/media_meeting_engine.dart';
 import '../engine/meeting_engine.dart';
 import '../engine/meeting_screen.dart';
+import 'qriib_meeting_configuration.dart';
+import 'qriib_meeting_session.dart';
 import 'qriib_meet_exception.dart';
 
 /// Entry point for the meeting experience.
@@ -23,6 +25,7 @@ class QriibMeetings {
     required String finalLink,
     String? userName,
     String? userImage,
+    QriibMeetingConfiguration? configuration,
     VoidCallback? onDisconnected,
   }) async {
     final credentials = const FinalLinkParser().parse(finalLink);
@@ -33,18 +36,21 @@ class QriibMeetings {
         'Camera and microphone permissions are required to join a meeting.',
       );
     }
-    final session = await _engine.connect(credentials);
+    final engineSession = await _engine.connect(credentials);
     if (!context.mounted) {
-      await session.leave();
+      await engineSession.leave();
       return;
     }
+    final session = createQriibMeetingSession(engineSession);
     await Navigator.of(context).push<void>(
       PageRouteBuilder<void>(
-        pageBuilder: (_, __, ___) => MeetingScreen(session: session),
+        pageBuilder: (_, __, ___) => QriibMeetingView(
+          session: session,
+          configuration: configuration ?? const QriibMeetingConfiguration(),
+        ),
         fullscreenDialog: true,
       ),
     );
     onDisconnected?.call();
   }
-
 }

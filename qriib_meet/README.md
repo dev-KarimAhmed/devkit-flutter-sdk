@@ -16,8 +16,20 @@ final room = await qriib.rooms.createQuickVideoRoom(
 await qriib.meetings.join(
   context: context,
   finalLink: room['final_link'] as String,
+  configuration: QriibMeetingConfiguration(
+    theme: const QriibMeetingTheme(primaryColor: Color(0xFF7C5CFC)),
+    controlsBuilder: (context, state, session) => MyMeetingControls(
+      cameraEnabled: state.cameraEnabled,
+      onCameraPressed: () => session.setCameraEnabled(!state.cameraEnabled),
+      onLeavePressed: session.leave,
+    ),
+  ),
 );
 ```
+
+`QriibMeetingConfiguration` is optional. Without it, the package displays its
+premium default meeting view. The supplied builders receive Qriib session and
+participant types only; consumers do not need to import the media engine.
 
 Always obtain a fresh `final_link` before joining. Do not store or log it.
 

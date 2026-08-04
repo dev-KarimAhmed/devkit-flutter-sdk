@@ -1,0 +1,64 @@
+import 'package:flutter/material.dart';
+import 'package:qriib_meet/qriib_meet.dart';
+
+import '../../ui/endpoint_page.dart';
+import '../../ui/room_form_helpers.dart';
+
+class FetchPastRoomsPage extends StatefulWidget {
+  const FetchPastRoomsPage({required this.client, super.key});
+
+  final QriibMeetClient client;
+
+  @override
+  State<FetchPastRoomsPage> createState() => _FetchPastRoomsPageState();
+}
+
+class _FetchPastRoomsPageState extends State<FetchPastRoomsPage> {
+  final _roomIds = TextEditingController();
+  final _from = TextEditingController(text: '0');
+  final _limit = TextEditingController(text: '10');
+  V4PastRoomsOrder _order = V4PastRoomsOrder.desc;
+
+  @override
+  void dispose() {
+    _roomIds.dispose();
+    _from.dispose();
+    _limit.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => EndpointPage(
+    title: 'Fetch past rooms',
+    description: 'List completed rooms with optional IDs and pagination.',
+    fields: [
+      EndpointTextField(
+        controller: _roomIds,
+        label: 'Room IDs (comma-separated)',
+      ),
+      EndpointTextField(controller: _from, label: 'From', number: true),
+      EndpointTextField(controller: _limit, label: 'Limit', number: true),
+      DropdownButtonFormField<V4PastRoomsOrder>(
+        initialValue: _order,
+        decoration: const InputDecoration(labelText: 'Order by'),
+        items: V4PastRoomsOrder.values
+            .map(
+              (order) =>
+                  DropdownMenuItem(value: order, child: Text(order.name)),
+            )
+            .toList(),
+        onChanged: (order) => setState(() => _order = order!),
+      ),
+    ],
+    action: () => widget.client.rooms.fetchPastRooms(
+      roomIds: optionalText(_roomIds)
+          ?.split(',')
+          .map((id) => id.trim())
+          .where((id) => id.isNotEmpty)
+          .toList(),
+      from: int.tryParse(_from.text.trim()),
+      limit: int.tryParse(_limit.text.trim()),
+      orderBy: _order,
+    ),
+  );
+}

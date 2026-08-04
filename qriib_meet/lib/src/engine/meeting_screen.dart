@@ -148,40 +148,43 @@ class _DefaultTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    key: const Key('qriib-meeting-top-bar'),
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-    child: Row(
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(
-            color: theme.primaryColor,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(color: theme.primaryColor.withValues(alpha: 0.5), blurRadius: 12),
-            ],
-          ),
+        key: const Key('qriib-meeting-top-bar'),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+        child: Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: theme.primaryColor,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                      color: theme.primaryColor.withValues(alpha: 0.5),
+                      blurRadius: 12),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(title, style: theme.topBarTextStyle)),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: theme.surfaceColor,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.people_alt_rounded,
+                      color: Colors.white, size: 16),
+                  const SizedBox(width: 6),
+                  Text('$participantCount', style: theme.participantNameStyle),
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 10),
-        Expanded(child: Text(title, style: theme.topBarTextStyle)),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: theme.surfaceColor,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.people_alt_rounded, color: Colors.white, size: 16),
-              const SizedBox(width: 6),
-              Text('$participantCount', style: theme.participantNameStyle),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
+      );
 }
 
 class _DefaultParticipantTile extends StatelessWidget {
@@ -201,63 +204,63 @@ class _DefaultParticipantTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    key: Key(participant.isLocal
-        ? 'qriib-local-participant'
-        : 'qriib-remote-participant-${participant.id}'),
-    decoration: BoxDecoration(
-      color: theme.tileColor,
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-    ),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(23),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          video,
-          if (participant.isLocal && !cameraEnabled)
-            Center(
-              child: CircleAvatar(
-                radius: 34,
-                backgroundColor: theme.primaryColor.withValues(alpha: 0.22),
-                child: Text(
-                  participant.label.isEmpty
-                      ? '?'
-                      : participant.label.characters.first.toUpperCase(),
-                  style: TextStyle(
-                    color: theme.primaryColor,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
+        key: Key(participant.isLocal
+            ? 'qriib-local-participant'
+            : 'qriib-remote-participant-${participant.id}'),
+        decoration: BoxDecoration(
+          color: theme.tileColor,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(23),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              video,
+              if (participant.isLocal && !cameraEnabled)
+                Center(
+                  child: CircleAvatar(
+                    radius: 34,
+                    backgroundColor: theme.primaryColor.withValues(alpha: 0.22),
+                    child: Text(
+                      participant.label.isEmpty
+                          ? '?'
+                          : participant.label.characters.first.toUpperCase(),
+                      style: TextStyle(
+                        color: theme.primaryColor,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00000000), Color(0xB8000000)],
+                    stops: [0.52, 1],
                   ),
                 ),
               ),
-            ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x00000000), Color(0xB8000000)],
-                stops: [0.52, 1],
-              ),
-            ),
+              if (showName)
+                Positioned(
+                  left: 14,
+                  right: 14,
+                  bottom: 12,
+                  child: Text(
+                    participant.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.participantNameStyle,
+                  ),
+                ),
+            ],
           ),
-          if (showName)
-            Positioned(
-              left: 14,
-              right: 14,
-              bottom: 12,
-              child: Text(
-                participant.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.participantNameStyle,
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }
 
 class _DefaultControls extends StatelessWidget {
@@ -298,7 +301,8 @@ class _DefaultControls extends StatelessWidget {
                   icon: state.cameraEnabled
                       ? theme.cameraOnIcon
                       : theme.cameraOffIcon,
-                  color: state.cameraEnabled ? theme.primaryColor : Colors.white24,
+                  color:
+                      state.cameraEnabled ? theme.primaryColor : Colors.white24,
                   onPressed: () => onCameraPressed(!state.cameraEnabled),
                 ),
               if (configuration.showMicrophoneControl) ...[
@@ -311,7 +315,8 @@ class _DefaultControls extends StatelessWidget {
                   color: state.microphoneEnabled
                       ? theme.primaryColor
                       : Colors.white24,
-                  onPressed: () => onMicrophonePressed(!state.microphoneEnabled),
+                  onPressed: () =>
+                      onMicrophonePressed(!state.microphoneEnabled),
                 ),
               ],
               if (configuration.showLeaveControl) ...[
@@ -347,18 +352,18 @@ class _ControlButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: color,
-    shape: const CircleBorder(),
-    child: InkWell(
-      onTap: onPressed,
-      customBorder: const CircleBorder(),
-      child: SizedBox(
-        width: 54,
-        height: 54,
-        child: Icon(icon, color: Colors.white),
-      ),
-    ),
-  );
+        color: color,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 54,
+            height: 54,
+            child: Icon(icon, color: Colors.white),
+          ),
+        ),
+      );
 }
 
 /// Backwards-compatible internal route while QriibMeetings is migrated.

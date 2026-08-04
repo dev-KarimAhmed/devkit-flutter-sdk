@@ -21,7 +21,8 @@ void main() {
     expect(find.byKey(const Key('qriib-meeting-controls')), findsOneWidget);
   });
 
-  testWidgets('uses supplied participant and controls builders', (tester) async {
+  testWidgets('uses supplied participant and controls builders',
+      (tester) async {
     final session = _FakeSession();
 
     await tester.pumpWidget(
