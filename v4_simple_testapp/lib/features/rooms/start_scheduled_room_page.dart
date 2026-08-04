@@ -36,5 +36,14 @@ class _StartScheduledRoomPageState extends State<StartScheduledRoomPage> {
       requiredText(_roomId, 'Room ID'),
       name: optionalText(_name),
     ),
+    onSuccess: (context, response) async {
+      final finalLink = response['final_link'];
+      if (finalLink is! String || finalLink.isEmpty) {
+        throw const QriibMeetException(
+          'The started-room response has no meeting link.',
+        );
+      }
+      await widget.client.meetings.join(context: context, finalLink: finalLink);
+    },
   );
 }
