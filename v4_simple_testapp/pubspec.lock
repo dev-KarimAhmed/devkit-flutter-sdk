@@ -539,7 +539,7 @@ packages:
   qriib_meet:
     dependency: "direct main"
     description:
-      path: "../.worktrees/qriib-meet/qriib_meet"
+      path: "../qriib_meet"
       relative: true
     source: path
     version: "0.0.1"
@@ -629,7 +629,7 @@ packages:
     source: hosted
     version: "4.6.0"
   vcloud:
-    dependency: "direct main"
+    dependency: "direct overridden"
     description:
       path: "../vcloud_flutter_sdk"
       relative: true

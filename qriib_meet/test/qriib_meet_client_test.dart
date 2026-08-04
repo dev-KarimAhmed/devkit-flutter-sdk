@@ -15,4 +15,15 @@ void main() {
 
     expect(identical(client.rooms.delegate, vcloud.rooms), isTrue);
   });
+
+  test('public library exports organization credentials and API errors', () {
+    const credentials = VCloudOrganizationCredentials(
+      apiKey: 'test-api-key',
+      secretKey: 'test-secret-key',
+    );
+    final error = VCloudError('Request rejected');
+
+    expect(credentials.apiKey, 'test-api-key');
+    expect(error.message, 'Request rejected');
+  });
 }

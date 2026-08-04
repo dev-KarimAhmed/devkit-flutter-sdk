@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:qriib_meet/qriib_meet.dart';
-import 'package:vcloud/vcloud.dart';
 
 import 'config.dart';
+import 'meeting_error_message.dart';
 
 void main() => runApp(const VCloudTestApp());
 
@@ -114,6 +114,11 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
           welcomeMessage: _welcomeMessageController.text.trim(),
         ),
       );
+      if (room['status'] == false) {
+        throw QriibMeetException(
+          messageFromRoomResponse(room) ?? 'The room request was rejected.',
+        );
+      }
       final finalLink = room['final_link'];
       if (finalLink is! String || finalLink.isEmpty) {
         throw const QriibMeetException(
@@ -126,6 +131,13 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
       if (mounted) setState(() => _status = 'Meeting closed.');
     } on QriibMeetException catch (error) {
       if (mounted) setState(() => _status = error.message);
+    } on VCloudError catch (error) {
+      if (mounted) {
+        setState(
+          () => _status =
+              messageFromResponseBody(error.response) ?? error.message,
+        );
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _status = 'Could not create or join the meeting.');
