@@ -50,11 +50,7 @@ class _CreateScheduledVideoRoomPageState
     fields: [
       EndpointTextField(controller: _projectId, label: 'Project ID'),
       EndpointTextField(controller: _clientRoomId, label: 'Client room ID'),
-      EndpointTextField(
-        controller: _startAt,
-        label: 'Start at',
-        hint: '2026-12-31T06:16',
-      ),
+      EndpointDateTimeField(controller: _startAt, label: 'Start at'),
       EndpointTextField(
         controller: _maxParticipants,
         label: 'Max participants',

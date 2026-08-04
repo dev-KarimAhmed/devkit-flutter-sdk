@@ -132,6 +132,57 @@ class EndpointTextField extends StatelessWidget {
   );
 }
 
+class EndpointDateTimeField extends StatelessWidget {
+  const EndpointDateTimeField({
+    required this.controller,
+    required this.label,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final String label;
+
+  Future<void> _pick(BuildContext context) async {
+    final now = DateTime.now();
+    final initial = DateTime.tryParse(controller.text) ?? now;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial.isBefore(now) ? now : initial,
+      firstDate: now,
+      lastDate: DateTime(now.year + 10),
+    );
+    if (date == null || !context.mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null) return;
+    final value = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+    controller.text =
+        '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}T${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: TextField(
+      controller: controller,
+      readOnly: true,
+      onTap: () => _pick(context),
+      decoration: InputDecoration(
+        labelText: label,
+        suffixIcon: const Icon(Icons.schedule_rounded),
+      ),
+    ),
+  );
+}
+
 class _ResultPanel extends StatelessWidget {
   const _ResultPanel({required this.value, required this.isError});
 

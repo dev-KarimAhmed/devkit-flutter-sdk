@@ -120,12 +120,6 @@ class RoomDashboardPage extends StatelessWidget {
                 icon: Icons.radar_rounded,
                 page: GetRoomStatusPage(client: client),
               ),
-              _EndpointCardData(
-                title: 'Fetch past rooms',
-                description: 'Browse completed room history.',
-                icon: Icons.history_rounded,
-                page: FetchPastRoomsPage(client: client),
-              ),
             ],
           ),
         ],
