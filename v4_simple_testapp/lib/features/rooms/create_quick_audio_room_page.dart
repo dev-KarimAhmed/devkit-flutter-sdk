@@ -62,6 +62,15 @@ class _CreateQuickAudioRoomPageState extends State<CreateQuickAudioRoomPage> {
         duration: _roomDuration,
       ),
     ),
+    onSuccess: (context, response) async {
+      final finalLink = response['final_link'];
+      if (finalLink is! String || finalLink.isEmpty) {
+        throw const QriibMeetException(
+          'The room response has no meeting link.',
+        );
+      }
+      await widget.client.meetings.join(context: context, finalLink: finalLink);
+    },
   );
 
   List<Widget> _creationFields({required bool includeModerator}) => [
