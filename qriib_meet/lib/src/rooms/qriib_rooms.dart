@@ -1,136 +1,174 @@
-import 'package:vcloud/vcloud.dart';
+import '../http/qriib_api_transport.dart';
+import 'qriib_room_models.dart';
 
-/// Thin facade over the V.cloud room resource.
+/// Project-scoped room operations.
 class QriibRooms {
-  const QriibRooms(this.delegate);
+  const QriibRooms(this._transport);
 
-  final RoomsResource delegate;
+  final QriibApiTransport _transport;
 
   Future<Map<String, dynamic>> createInvitationLink({
     required String roomId,
-    required V4InvitationRole role,
+    required QriibInvitationRole role,
   }) =>
-      delegate.createInvitationLink(roomId: roomId, role: role);
+      _request('POST', '/rooms/create_invitation_link', data: {
+        'room_id': roomId,
+        'role': role.name,
+      });
 
   Future<Map<String, dynamic>> createQuickAudioRoom({
     required String projectId,
     required String clientRoomId,
-    required V4RoomMetadata metadata,
+    required QriibRoomMetadata metadata,
     String? name,
     String? moderatorId,
     Object? maxParticipants,
     Object? emptyTimeout,
   }) =>
-      delegate.createQuickAudioRoom(
-        projectId: projectId,
-        clientRoomId: clientRoomId,
-        metadata: metadata,
-        name: name,
+      _createRoom(
+        '/rooms/create_quick_audio_room',
+        projectId,
+        clientRoomId,
+        metadata,
+        name,
+        maxParticipants,
+        emptyTimeout,
         moderatorId: moderatorId,
-        maxParticipants: maxParticipants,
-        emptyTimeout: emptyTimeout,
       );
 
   Future<Map<String, dynamic>> createQuickVideoRoom({
     required String projectId,
     required String clientRoomId,
-    required V4RoomMetadata metadata,
+    required QriibRoomMetadata metadata,
     String? name,
     String? moderatorId,
     Object? maxParticipants,
     Object? emptyTimeout,
   }) =>
-      delegate.createQuickVideoRoom(
-        projectId: projectId,
-        clientRoomId: clientRoomId,
-        metadata: metadata,
-        name: name,
+      _createRoom(
+        '/rooms/create_quick_video_room',
+        projectId,
+        clientRoomId,
+        metadata,
+        name,
+        maxParticipants,
+        emptyTimeout,
         moderatorId: moderatorId,
-        maxParticipants: maxParticipants,
-        emptyTimeout: emptyTimeout,
       );
 
   Future<Map<String, dynamic>> createScheduledAudioRoom({
     required String projectId,
     required String clientRoomId,
     required String startAt,
-    required V4RoomMetadata metadata,
+    required QriibRoomMetadata metadata,
     Object? maxParticipants,
     Object? emptyTimeout,
   }) =>
-      delegate.createScheduledAudioRoom(
-        projectId: projectId,
-        clientRoomId: clientRoomId,
+      _createRoom(
+        '/rooms/create_schedule_audio_room',
+        projectId,
+        clientRoomId,
+        metadata,
+        null,
+        maxParticipants,
+        emptyTimeout,
         startAt: startAt,
-        metadata: metadata,
-        maxParticipants: maxParticipants,
-        emptyTimeout: emptyTimeout,
       );
 
   Future<Map<String, dynamic>> createScheduledVideoRoom({
     required String projectId,
     required String clientRoomId,
     required String startAt,
-    required V4RoomMetadata metadata,
+    required QriibRoomMetadata metadata,
     Object? maxParticipants,
     Object? emptyTimeout,
   }) =>
-      delegate.createScheduledVideoRoom(
-        projectId: projectId,
-        clientRoomId: clientRoomId,
+      _createRoom(
+        '/rooms/create_schedule_video_room',
+        projectId,
+        clientRoomId,
+        metadata,
+        null,
+        maxParticipants,
+        emptyTimeout,
         startAt: startAt,
-        metadata: metadata,
-        maxParticipants: maxParticipants,
-        emptyTimeout: emptyTimeout,
       );
 
   Future<Map<String, dynamic>> endRoom(String roomId) =>
-      delegate.endRoom(roomId);
-
-  Future<EndRoomResponse> endRoomResponse(String roomId) =>
-      delegate.endRoomResponse(roomId);
+      _request('POST', '/rooms/end_room', data: {'room_id': roomId});
 
   Future<Map<String, dynamic>> fetchPastRooms({
     List<String>? roomIds,
     int? from,
     int? limit,
-    V4PastRoomsOrder? orderBy,
+    QriibPastRoomsOrder? orderBy,
   }) =>
-      delegate.fetchPastRooms(
-        roomIds: roomIds,
-        from: from,
-        limit: limit,
-        orderBy: orderBy,
-      );
+      _request('POST', '/rooms/fetch_past_rooms', data: {
+        if (roomIds != null) 'room_ids': roomIds,
+        if (from != null) 'from': from,
+        if (limit != null) 'limit': limit,
+        if (orderBy != null) 'order_by': orderBy.name.toUpperCase(),
+      });
 
   Future<Map<String, dynamic>> getActiveRoomInfo(String roomId) =>
-      delegate.getActiveRoomInfo(roomId);
+      _request('GET', '/rooms/get_active_room_info',
+          query: {'room_id': roomId});
 
   Future<Map<String, dynamic>> getActiveRoomsInfo() =>
-      delegate.getActiveRoomsInfo();
+      _request('GET', '/rooms/get_active_rooms_info');
 
   Future<Map<String, dynamic>> joinRoom({
     required String roomId,
-    required V4UserInfo userInfo,
+    required QriibUserInfo userInfo,
   }) =>
-      delegate.joinRoom(roomId: roomId, userInfo: userInfo);
-
-  Future<JoinRoomResponse> joinRoomResponse({
-    required String roomId,
-    required V4UserInfo userInfo,
-  }) =>
-      delegate.joinRoomResponse(roomId: roomId, userInfo: userInfo);
+      _request('POST', '/rooms/join_room', data: {
+        'room_id': roomId,
+        'user_info': userInfo.toJson(),
+      });
 
   Future<Map<String, dynamic>> getRoomStatus(String roomId) =>
-      delegate.getRoomStatus(roomId);
+      _request('GET', '/rooms/room_status', query: {'room_id': roomId});
 
   Future<Map<String, dynamic>> startScheduledRoom(String roomId,
           {String? name}) =>
-      delegate.startScheduledRoom(roomId, name: name);
+      _request('POST', '/rooms/start_schedule_room', data: {
+        'room_id': roomId,
+        if (name != null) 'name': name,
+      });
 
-  Future<StartScheduledRoomResponse> startScheduledRoomResponse(
-    String roomId, {
+  Future<Map<String, dynamic>> _createRoom(
+    String path,
+    String projectId,
+    String clientRoomId,
+    QriibRoomMetadata metadata,
     String? name,
+    Object? maxParticipants,
+    Object? emptyTimeout, {
+    String? startAt,
+    String? moderatorId,
   }) =>
-      delegate.startScheduledRoomResponse(roomId, name: name);
+      _request('POST', path, data: {
+        'project_id': projectId,
+        if (name != null) 'name': name,
+        'client_room_id': clientRoomId,
+        if (moderatorId != null) 'moderator_id': moderatorId,
+        if (maxParticipants != null) 'max_participants': maxParticipants,
+        if (startAt != null) 'start_at': startAt,
+        if (emptyTimeout != null) 'empty_timeout': emptyTimeout,
+        'metadata': metadata.toJson(),
+      });
+
+  Future<Map<String, dynamic>> _request(
+    String method,
+    String path, {
+    Map<String, dynamic>? query,
+    Object? data,
+  }) =>
+      _transport.request(
+        scope: QriibCredentialScope.project,
+        method: method,
+        path: path,
+        queryParameters: query,
+        data: data,
+      );
 }

@@ -1,29 +1,47 @@
 import 'package:dio/dio.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
-import 'package:vcloud/vcloud.dart';
 
+import 'analytics/qriib_analytics.dart';
+import 'core/qriib_credentials.dart';
+import 'http/qriib_api_transport.dart';
 import 'meetings/qriib_meetings.dart';
+import 'projects/qriib_projects.dart';
+import 'recordings/qriib_recordings.dart';
 import 'rooms/qriib_rooms.dart';
 
-/// A project-scoped V.cloud client with room and meeting capabilities.
+/// The Qriib client for room, meeting, and management APIs.
 class QriibMeetClient {
-  QriibMeetClient(VCloudClient vcloud) : this._(vcloud);
+  QriibMeetClient._(QriibApiTransport transport)
+      : _transport = transport,
+        rooms = QriibRooms(transport),
+        meetings = QriibMeetings(),
+        analytics = QriibAnalytics(transport),
+        projects = QriibProjects(transport),
+        recordings = QriibRecordings(transport);
 
-  QriibMeetClient._(VCloudClient vcloud, {VCloudClient? ownedVCloud})
-      : _ownedVCloud = ownedVCloud,
-        rooms = QriibRooms(vcloud.rooms),
-        meetings = QriibMeetings();
-
-  /// Creates a project-scoped client and owns all HTTP configuration.
-  ///
-  /// The optional logger prints coloured request and response summaries while
-  /// keeping request headers and bodies out of logs.
+  /// Creates a project-scoped client.
   factory QriibMeetClient.withProjectCredentials({
     required String apiKey,
     required String secretKey,
     String? baseUrl,
     bool enableNetworkLogging = true,
+  }) =>
+      QriibMeetClient.withCredentials(
+        project: QriibProjectCredentials(apiKey: apiKey, secretKey: secretKey),
+        baseUrl: baseUrl,
+        enableNetworkLogging: enableNetworkLogging,
+      );
+
+  /// Creates a client that may use organization and project credentials.
+  factory QriibMeetClient.withCredentials({
+    QriibOrganizationCredentials? organization,
+    QriibProjectCredentials? project,
+    String? baseUrl,
+    bool enableNetworkLogging = true,
   }) {
+    if (organization == null && project == null) {
+      throw ArgumentError('Provide organization or project credentials.');
+    }
     final dio = Dio();
     if (enableNetworkLogging) {
       dio.interceptors.add(
@@ -35,18 +53,23 @@ class QriibMeetClient {
         ),
       );
     }
-    final vcloud = VCloudClient(
-      dio: dio,
-      baseUrl: baseUrl,
-      project: VCloudProjectCredentials(apiKey: apiKey, secretKey: secretKey),
+    return QriibMeetClient._(
+      QriibApiTransport(
+        dio: dio,
+        baseUrl: baseUrl,
+        organization: organization,
+        project: project,
+      ),
     );
-    return QriibMeetClient._(vcloud, ownedVCloud: vcloud);
   }
 
-  final VCloudClient? _ownedVCloud;
+  final QriibApiTransport _transport;
   final QriibRooms rooms;
   final QriibMeetings meetings;
+  final QriibAnalytics analytics;
+  final QriibProjects projects;
+  final QriibRecordings recordings;
 
-  /// Disposes the HTTP client when this instance created it.
-  void close() => _ownedVCloud?.close();
+  /// Releases the client-owned network resources.
+  void close() => _transport.close();
 }
