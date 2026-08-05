@@ -4,7 +4,7 @@ import 'package:qriib_meet/qriib_meet.dart';
 import 'package:qriib_meet/src/http/qriib_api_transport.dart';
 
 void main() {
-  test('gets room analytics with a key-only request', () async {
+  test('gets room analytics with a signed project request', () async {
     RequestOptions? captured;
     final analytics =
         QriibAnalytics(_transport((options) => captured = options));
@@ -15,7 +15,7 @@ void main() {
     expect(captured!.uri.path, '/api/v4/analytics/get_analytics');
     expect(captured!.uri.queryParameters['room_id'], 'room-1');
     expect(captured!.headers['key'], 'project-key');
-    expect(captured!.headers.containsKey('hash-signature'), isFalse);
+    expect(captured!.headers['hash-signature'], isNotEmpty);
   });
 }
 

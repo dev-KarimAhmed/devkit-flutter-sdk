@@ -13,6 +13,5 @@ class QriibAnalytics {
         method: 'GET',
         path: '/analytics/get_analytics',
         queryParameters: {'room_id': roomId},
-        signed: false,
       );
 }
