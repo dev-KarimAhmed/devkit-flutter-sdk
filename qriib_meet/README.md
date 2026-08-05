@@ -1,42 +1,234 @@
-# qriib_meet
+# Qriib Meet
 
-Flutter room and meeting APIs for V.cloud applications.
-
-`QriibMeetClient` keeps room REST calls and the meeting experience together:
+`qriib_meet` is the single Flutter package an application uses to create and
+manage Qriib rooms, then open the embedded Qriib meeting experience.
 
 ```dart
-final qriib = QriibMeetClient(vcloudClient);
-
-final room = await qriib.rooms.createQuickVideoRoom(
-  projectId: projectId,
-  clientRoomId: clientRoomId,
-  metadata: const V4RoomMetadata(roomTitle: 'Daily meeting'),
-);
-
-await qriib.meetings.join(
-  context: context,
-  finalLink: room['final_link'] as String,
-);
+import 'package:qriib_meet/qriib_meet.dart';
 ```
 
-The meeting tool owns pre-join, camera/microphone permissions, participants,
-and the in-meeting UI. Consumers only provide the fresh `final_link`.
+Do not import the meeting tool, QriibKit, or the previous V.cloud package in
+the application. `qriib_meet` exports the public room models and errors needed
+by the examples below.
 
-Always obtain a fresh `final_link` before joining. Do not store or log it.
+## What it provides
 
-## Host permissions
+- `QriibMeetClient` — project-scoped API client.
+- `client.rooms` — create, schedule, start, join, inspect, and end rooms.
+- `client.meetings` — opens the full-screen embedded meeting tool from a
+  server-issued `final_link`.
 
-Android requires:
+
+## Create the client once
+
+Create one client for the selected Qriib project and close it with the widget,
+service, or dependency container that owns it.
+
+```dart
+late final QriibMeetClient qriib;
+
+@override
+void initState() {
+  super.initState();
+  qriib = QriibMeetClient.withProjectCredentials(
+    apiKey: 'YOUR_PROJECT_API_KEY',
+    secretKey: 'YOUR_PROJECT_SECRET_KEY',
+    baseUrl: 'https://api.qriib.dev',
+    enableNetworkLogging: true,
+  );
+}
+
+@override
+void dispose() {
+  qriib.close();
+  super.dispose();
+}
+```
+
+`enableNetworkLogging` prints coloured request/response summaries. Disable it
+in production. Never hard-code or log project credentials, `final_link` values,
+or decoded meeting tokens.
+
+## Create a quick video room and open it
+
+Quick rooms return a `final_link`. Pass that complete string unchanged to
+`meetings.join`; do not decode the token yourself.
+
+```dart
+Future<void> createAndOpenVideoRoom(BuildContext context) async {
+  final response = await qriib.rooms.createQuickVideoRoom(
+    projectId: 'YOUR_PROJECT_ID',
+    clientRoomId: 'order-123-video', // Unique inside the project.
+    name: 'Support call',
+    moderatorId: 'moderator-42',
+    maxParticipants: 20,
+    emptyTimeout: 1_000,
+    metadata: const V4RoomMetadata(
+      roomTitle: 'Support call',
+      welcomeMessage: 'Welcome to the call',
+      roomDuration: 60,
+    ),
+  );
+
+  await openReturnedMeeting(context, response, userName: 'Karim');
+}
+
+Future<void> openReturnedMeeting(
+  BuildContext context,
+  Map<String, dynamic> response, {
+  String? userName,
+}) async {
+  final finalLink = response['final_link'];
+  if (finalLink is! String || finalLink.isEmpty) {
+    throw const QriibMeetException('The room response has no meeting link.');
+  }
+
+  await qriib.meetings.join(
+    context: context,
+    finalLink: finalLink,
+    userName: userName,
+  );
+}
+```
+
+Use `createQuickAudioRoom` in the same way for an immediate audio room.
+
+## Join an existing room
+
+`joinRoom` returns the participant-specific `final_link` used to open the
+meeting. The role is sent as `user_metadata.role`.
+
+```dart
+final response = await qriib.rooms.joinRoom(
+  roomId: 'ROOM_ID',
+  userInfo: const V4UserInfo(
+    name: 'Karim',
+    role: 'attendee',
+    isAdmin: false,
+    isHidden: false,
+  ),
+);
+
+await openReturnedMeeting(context, response, userName: 'Karim');
+```
+
+## Scheduled rooms
+
+Creating a scheduled room is not the same as starting a meeting:
+
+```text
+create scheduled room -> room_id
+start scheduled room -> final_link
+open meeting tool -> meetings.join(finalLink: final_link)
+```
+
+Create the schedule and store the returned `room_id` in your own backend or
+application state:
+
+```dart
+final scheduled = await qriib.rooms.createScheduledVideoRoom(
+  projectId: 'YOUR_PROJECT_ID',
+  clientRoomId: 'order-123-scheduled-video',
+  startAt: '2026-12-31T18:30', // Local ISO-8601 minute precision.
+  maxParticipants: 20,
+  emptyTimeout: 1_000,
+  metadata: const V4RoomMetadata(roomTitle: 'Scheduled review'),
+);
+
+final roomId = scheduled['room_id'] as String;
+```
+
+When the room is started, open its returned meeting link:
+
+```dart
+final started = await qriib.rooms.startScheduledRoom(
+  roomId,
+  name: 'Scheduled review',
+);
+
+await openReturnedMeeting(context, started, userName: 'Karim');
+```
+
+Use `createScheduledAudioRoom` for scheduled audio rooms. If the server does
+not return `final_link` from `startScheduledRoom`, call `joinRoom` with the
+started `room_id`, then pass the link from that join response to
+`meetings.join`.
+
+## Other room operations
+
+`client.rooms` currently provides these methods:
+
+| Category | Methods |
+| --- | --- |
+| Create | `createQuickAudioRoom`, `createQuickVideoRoom`, `createScheduledAudioRoom`, `createScheduledVideoRoom` |
+| Enter/share | `joinRoom`, `createInvitationLink` |
+| Scheduled | `startScheduledRoom` |
+| Inspect | `getRoomStatus`, `getActiveRoomInfo`, `getActiveRoomsInfo`, `fetchPastRooms` |
+| End | `endRoom` |
+
+The `...Response` variants (`joinRoomResponse`, `startScheduledRoomResponse`,
+and `endRoomResponse`) provide the corresponding typed response models where
+available.
+
+## Meeting behavior
+
+`meetings.join` pushes the embedded meeting route. It accepts:
+
+```dart
+Future<void> join({
+  required BuildContext context,
+  required String finalLink,
+  String? userName,
+  String? userImage,
+  VoidCallback? onDisconnected,
+})
+```
+
+The package extracts the required internal credentials from `finalLink`, then
+the embedded tool handles pre-join, camera, microphone, participants, and
+leaving the room. When the user leaves or the room is disconnected, the
+meeting route closes and `onDisconnected` is called.
+
+Never pass only one decoded token, a room ID, or an invitation URL to
+`meetings.join`: it requires the complete fresh `final_link` returned by the
+server for that participant.
+
+## Errors
+
+Handle SDK errors at the call site and show only safe messages to the user:
+
+```dart
+try {
+  await createAndOpenVideoRoom(context);
+} on QriibMeetException catch (error) {
+  showMessage(error.message);
+} on VCloudError catch (error) {
+  showMessage(error.message);
+}
+```
+
+`QriibMeetException` covers local validation, including a missing or malformed
+meeting link. `VCloudError` represents a failed room API request and includes
+the server response for application-level error handling.
+
+## Host application permissions
+
+Add these Android permissions to `android/app/src/main/AndroidManifest.xml`:
 
 ```xml
+<uses-permission android:name="android.permission.INTERNET" />
 <uses-permission android:name="android.permission.CAMERA" />
 <uses-permission android:name="android.permission.RECORD_AUDIO" />
 ```
 
-On iOS, add `NSCameraUsageDescription` and `NSMicrophoneUsageDescription` to
-the host application's `Info.plist`.
+Add meaningful camera and microphone usage descriptions to the iOS app's
+`ios/Runner/Info.plist`:
 
-## Local development
+```xml
+<key>NSCameraUsageDescription</key>
+<string>Camera access is used for Qriib meetings.</string>
+<key>NSMicrophoneUsageDescription</key>
+<string>Microphone access is used for Qriib meetings.</string>
+```
 
-This workspace version uses the sibling `vconnct-meeting-tool` through a local
-path dependency and is intentionally marked `publish_to: none`.
+The meeting tool requests permissions when the user enters the meeting flow.
