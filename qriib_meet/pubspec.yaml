@@ -12,6 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   dio: ^5.3.3
+  crypto: ^3.0.6
   pretty_dio_logger: ^1.3.1
   vcloud: ^0.3.0
   meet_tool:
