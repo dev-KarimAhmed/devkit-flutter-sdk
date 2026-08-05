@@ -34,7 +34,7 @@ void main() {
 
     expect(captured!.uri.path, '/api/v4/projects/get_project');
     expect(captured!.uri.queryParameters['project_id'], 'project-1');
-    expect(captured!.headers['key'], 'project-key');
+    expect(captured!.headers['key'], 'organization-key');
     expect(captured!.headers['hash-signature'], isNotEmpty);
   });
 
@@ -46,6 +46,7 @@ void main() {
 
     expect(captured!.uri.path, '/api/v4/projects/get_projects');
     expect(captured!.uri.queryParameters['organization_id'], 'organization-1');
+    expect(captured!.headers['key'], 'organization-key');
     expect(captured!.headers['hash-signature'], isNotEmpty);
   });
 
@@ -58,6 +59,7 @@ void main() {
     expect(captured!.method, 'PUT');
     expect(captured!.uri.path, '/api/v4/projects/update_project/project-1');
     expect(captured!.data, '{}');
+    expect(captured!.headers['key'], 'organization-key');
   });
 
   test('updates project status with a signed status body', () async {
@@ -72,6 +74,7 @@ void main() {
     expect(captured!.uri.path, '/api/v4/projects/update_project_status');
     expect(captured!.uri.queryParameters['project_id'], 'project-1');
     expect(jsonDecode(captured!.data as String), {'status': 'active'});
+    expect(captured!.headers['key'], 'organization-key');
     expect(captured!.headers['hash-signature'], isNotEmpty);
   });
 }

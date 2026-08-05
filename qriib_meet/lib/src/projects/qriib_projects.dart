@@ -57,7 +57,7 @@ class QriibProjects {
     Object? data,
   }) =>
       _transport.request(
-        scope: QriibCredentialScope.project,
+        scope: QriibCredentialScope.organization,
         method: method,
         path: path,
         queryParameters: query,

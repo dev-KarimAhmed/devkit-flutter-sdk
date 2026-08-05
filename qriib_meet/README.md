@@ -170,10 +170,10 @@ started `room_id`, then pass the link from that join response to
 
 ## Analytics, projects, and recordings
 
-`client.analytics.getAnalytics(roomId: ...)`, all `client.recordings` methods,
-and the project read/update methods require project credentials. Creating a
-project additionally needs organization credentials, so initialize the client
-with both scopes when your app uses that endpoint:
+`client.analytics.getAnalytics(roomId: ...)` and all `client.recordings`
+methods require project credentials. Project management methods require
+organization credentials, so initialize the client with both scopes when your
+app uses all resources:
 
 ```dart
 final qriib = QriibMeetClient.withCredentials(
