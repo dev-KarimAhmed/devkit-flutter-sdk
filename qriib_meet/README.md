@@ -13,10 +13,12 @@ by the examples below.
 
 ## What it provides
 
-- `QriibMeetClient` — project-scoped API client.
+- `QriibMeetClient` — API client that can use project and organization credentials.
 - `client.rooms` — create, schedule, start, join, inspect, and end rooms.
 - `client.meetings` — opens the full-screen embedded meeting tool from a
   server-issued `final_link`.
+- `client.analytics`, `client.projects`, and `client.recordings` — management
+  and reporting endpoints.
 
 
 ## Create the client once
@@ -63,7 +65,7 @@ Future<void> createAndOpenVideoRoom(BuildContext context) async {
     moderatorId: 'moderator-42',
     maxParticipants: 20,
     emptyTimeout: 1_000,
-    metadata: const V4RoomMetadata(
+    metadata: const QriibRoomMetadata(
       roomTitle: 'Support call',
       welcomeMessage: 'Welcome to the call',
       roomDuration: 60,
@@ -101,7 +103,7 @@ meeting. The role is sent as `user_metadata.role`.
 ```dart
 final response = await qriib.rooms.joinRoom(
   roomId: 'ROOM_ID',
-  userInfo: const V4UserInfo(
+  userInfo: const QriibUserInfo(
     name: 'Karim',
     role: 'attendee',
     isAdmin: false,
@@ -132,7 +134,7 @@ final scheduled = await qriib.rooms.createScheduledVideoRoom(
   startAt: '2026-12-31T18:30', // Local ISO-8601 minute precision.
   maxParticipants: 20,
   emptyTimeout: 1_000,
-  metadata: const V4RoomMetadata(roomTitle: 'Scheduled review'),
+  metadata: const QriibRoomMetadata(roomTitle: 'Scheduled review'),
 );
 
 final roomId = scheduled['room_id'] as String;
@@ -166,9 +168,32 @@ started `room_id`, then pass the link from that join response to
 | Inspect | `getRoomStatus`, `getActiveRoomInfo`, `getActiveRoomsInfo`, `fetchPastRooms` |
 | End | `endRoom` |
 
-The `...Response` variants (`joinRoomResponse`, `startScheduledRoomResponse`,
-and `endRoomResponse`) provide the corresponding typed response models where
-available.
+## Analytics, projects, and recordings
+
+`client.analytics.getAnalytics(roomId: ...)`, all `client.recordings` methods,
+and the project read/update methods require project credentials. Creating a
+project additionally needs organization credentials, so initialize the client
+with both scopes when your app uses that endpoint:
+
+```dart
+final qriib = QriibMeetClient.withCredentials(
+  organization: const QriibOrganizationCredentials(
+    apiKey: 'YOUR_ORGANIZATION_API_KEY',
+    secretKey: 'YOUR_ORGANIZATION_SECRET_KEY',
+  ),
+  project: const QriibProjectCredentials(
+    apiKey: 'YOUR_PROJECT_API_KEY',
+    secretKey: 'YOUR_PROJECT_SECRET_KEY',
+  ),
+);
+
+final analytics = await qriib.analytics.getAnalytics(roomId: 'ROOM_ID');
+final recordings = await qriib.recordings.getRecords(projectId: 'PROJECT_ID');
+final project = await qriib.projects.getProject(projectId: 'PROJECT_ID');
+```
+
+All three resources return `Map<String, dynamic>` so every server field stays
+available while the API response schemas remain undocumented.
 
 ## Meeting behavior
 
@@ -202,14 +227,14 @@ try {
   await createAndOpenVideoRoom(context);
 } on QriibMeetException catch (error) {
   showMessage(error.message);
-} on VCloudError catch (error) {
+} on QriibApiException catch (error) {
   showMessage(error.message);
 }
 ```
 
 `QriibMeetException` covers local validation, including a missing or malformed
-meeting link. `VCloudError` represents a failed room API request and includes
-the server response for application-level error handling.
+meeting link. `QriibApiException` represents a failed API request and includes
+the server response and HTTP status for application-level error handling.
 
 ## Host application permissions
 
