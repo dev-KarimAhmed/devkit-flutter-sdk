@@ -1,0 +1,390 @@
+{
+  "surface": "report",
+  "manifest": {
+    "version": 1,
+    "surface": "report",
+    "title": "Qriib Meet SDK — تقرير حالة الإطلاق",
+    "description": "تقرير قيادة مبني على منهجية Qriib AI Engineering Methodology V2.0، من بداية الأسبوع حتى 5 أغسطس 2026.",
+    "generatedAt": "2026-08-05T12:00:00Z",
+    "sources": [
+      {
+        "id": "methodology-v2",
+        "label": "Qriib AI Engineering Methodology V2.0",
+        "path": "Qriib-AI-Engineering-Methodology-V2.0.pdf",
+        "query": {
+          "engine": "SQLite",
+          "language": "sql",
+          "sql": "WITH release_gates(gate_count) AS (VALUES (4)) SELECT gate_count FROM release_gates;",
+          "description": "Static, reviewed count of the four production gates derived from the V2.0 deployment requirements and the current delivery review.",
+          "tables_used": ["Qriib-AI-Engineering-Methodology-V2.0.pdf"],
+          "metric_definitions": ["remaining_release_gates: count of documented release gates still required before Production approval."]
+        }
+      },
+      {
+        "id": "delivery-evidence",
+        "label": "Qriib Meet SDK delivery and verification evidence",
+        "path": "qriib_meet/",
+        "query": {
+          "engine": "SQLite",
+          "language": "sql",
+          "sql": "WITH summary(resource_domains, verified_targets) AS (VALUES (5, 2)) SELECT resource_domains, verified_targets FROM summary;",
+          "description": "Static, reviewed summary of the public resource domains and successful platform build targets in the workspace verification evidence.",
+          "tables_used": ["qriib_meet/", "git history", "Flutter test and build outputs"],
+          "metric_definitions": ["resource_domains: count of public QriibMeetClient resource domains (rooms, meetings, analytics, projects, recordings).", "verified_targets: count of platforms with a successful Debug build in the recorded verification run (Android and iOS)."]
+        }
+      },
+      {
+        "id": "test-app-evidence",
+        "label": "Qriib Meet management test application evidence",
+        "path": "v4_simple_testapp/"
+      },
+      {
+        "id": "phase-status-evidence",
+        "label": "Qriib methodology phase-status assessment",
+        "path": "qriib_meet/",
+        "query": {
+          "engine": "SQLite",
+          "language": "sql",
+          "sql": "WITH phase_status(phase_order, state) AS (VALUES (0, 'تنفيذ'), (1, 'تنفيذ'), (2, 'تحقق'), (3, 'تنفيذ'), (4, 'تنفيذ'), (5, 'تنفيذ'), (6, 'تنفيذ'), (7, 'تحقق'), (8, 'بوابة إصدار'), (9, 'متابعة')) SELECT phase_order, state FROM phase_status ORDER BY phase_order;",
+          "description": "Reviewed classification of the ten V2.0 phases based on recorded delivery, test, build, and release-gate evidence.",
+          "tables_used": ["qriib_meet/", "v4_simple_testapp/", "Qriib-AI-Engineering-Methodology-V2.0.pdf"],
+          "metric_definitions": ["phase_count: count of V2.0 phases in each current state; classification is a delivery-status assessment, not a production usage metric."]
+        }
+      }
+    ],
+    "cards": [
+      {
+        "id": "resource-domains",
+        "description": "واجهات الموارد العامة التي أصبحت متاحة من خلال QriibMeetClient.",
+        "dataset": "summary",
+        "sourceId": "delivery-evidence",
+        "metrics": [
+          {
+            "label": "مسارات SDK المدمجة",
+            "field": "resource_domains",
+            "format": "number"
+          }
+        ]
+      },
+      {
+        "id": "verified-targets",
+        "description": "منصتا التطبيق اللتان اجتاز عليهما بناء Debug أثناء هذا العمل.",
+        "dataset": "summary",
+        "sourceId": "delivery-evidence",
+        "metrics": [
+          {
+            "label": "منصات البناء المتحقق منها",
+            "field": "verified_targets",
+            "format": "number"
+          }
+        ]
+      },
+      {
+        "id": "release-gates",
+        "description": "بوابات متبقية قبل إعلان نشر Production، وليست عيوبًا مؤكدة في الكود.",
+        "dataset": "summary",
+        "sourceId": "methodology-v2",
+        "metrics": [
+          {
+            "label": "بوابات الإطلاق المتبقية",
+            "field": "remaining_release_gates",
+            "format": "number"
+          }
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "id": "phase-status",
+        "title": "حالة دورة العمل وفق منهجية V2.0",
+        "subtitle": "تصنيف مرحلي للشغل المنفذ؛ التمييز بين التنفيذ، التحقق، وبوابات الإصدار.",
+        "dataset": "methodology_phases",
+        "density": "spacious",
+        "defaultSort": {
+          "field": "phase_order",
+          "direction": "asc"
+        },
+        "sourceId": "phase-status-evidence",
+        "columns": [
+          {
+            "field": "phase_order",
+            "label": "#",
+            "type": "number"
+          },
+          {
+            "field": "phase",
+            "label": "الطور",
+            "type": "text"
+          },
+          {
+            "field": "evidence",
+            "label": "الدليل المنفذ",
+            "type": "text"
+          },
+          {
+            "field": "state",
+            "label": "الحالة",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "charts": [
+      {
+        "id": "phase-status-chart",
+        "title": "توزيع أطوار العمل حسب الحالة",
+        "subtitle": "تصنيف الأطوار العشرة حسب الدليل المتاح حتى 5 أغسطس 2026.",
+        "type": "bar",
+        "dataset": "status_counts",
+        "sourceId": "phase-status-evidence",
+        "encodings": {
+          "x": {
+            "field": "state",
+            "type": "nominal",
+            "label": "الحالة"
+          },
+          "y": {
+            "field": "phase_count",
+            "type": "quantitative",
+            "label": "عدد الأطوار",
+            "format": "number"
+          },
+          "tooltip": [
+            {
+              "field": "state",
+              "type": "text",
+              "label": "الحالة"
+            },
+            {
+              "field": "phase_count",
+              "type": "quantitative",
+              "label": "عدد الأطوار",
+              "format": "number"
+            },
+            {
+              "field": "meaning",
+              "type": "text",
+              "label": "التفسير"
+            }
+          ]
+        }
+      }
+    ],
+    "blocks": [
+      {
+        "id": "title",
+        "type": "markdown",
+        "body": "# Qriib Meet SDK — تقرير حالة الإطلاق"
+      },
+      {
+        "id": "executive-summary",
+        "type": "markdown",
+        "body": "## Executive Summary\n\n- **تم توحيد تجربة العميل حول `qriib_meet`.** أصبح التطبيق المستهلك يتعامل مع عميل واحد يضم الغرف والاجتماعات والتحليلات والمشروعات والتسجيلات، بينما انتقل النقل HTTP والتوقيع ومعالجة الأخطاء إلى داخل الـ SDK.\n- **العقود الحقيقية للـ API تم اختبارها وتصحيحها بدل افتراضها.** اتضح أن المشروعات تعتمد على بيانات اعتماد المؤسسة، والتحليلات تحتاج توقيع المشروع، كما أن تحديث المشروع يرفض الجسم الفارغ؛ وانعكست هذه الحقائق في الواجهة والاختبارات.\n- **هدف الإنتاج بنهاية الأسبوع قابل للتحقيق بشروط واضحة.** اجتازت الحزمة الاختبارات والتحليل الساكن وبناء Android وiOS، لكن قرار النشر النهائي يجب أن يمر باختبار حي لكل endpoint، واعتماد مخططات الحقول المتداخلة، وخطة طرح/تراجع مكتوبة."
+      },
+      {
+        "id": "summary-metrics",
+        "type": "metric-strip",
+        "cardIds": ["resource-domains", "verified-targets", "release-gates"]
+      },
+      {
+        "id": "intent-and-scope",
+        "type": "markdown",
+        "body": "## النتيجة المطلوبة: SDK واحد بدل تكاملات متناثرة\n\n**القرار المعماري المنفذ هو أن `qriib_meet` يملك طبقة التكامل كاملةً من منظور العميل.** تم توسيع العميل ليقدّم موارد `rooms` و`meetings` و`analytics` و`projects` و`recordings`، مع نقل Dio والتوقيع HMAC والتسجيل ومعالجة أخطاء الاستجابة إلى الحزمة نفسها. النتيجة هي أن تطبيق المثال لا يحتاج إلى بناء طبقة شبكة موازية ولا إلى استيراد SDK إداري ثانٍ لسيناريوهات Qriib Meet.\n\n**هذا عمل Brownfield وليس بناء منتج من الصفر.** لذلك بدأ من قراءة الحزم والأدوات القائمة، ثم إعادة استخدام محرك الاجتماع الموجود بدل إعادة بناء طبقة الوسائط، مع الحفاظ على العقد الخارجي المحايد للعميل. هذا يطابق طور الاستطلاع وربط المخطط بمنتج قائم في منهجية V2.0."
+      },
+      {
+        "id": "contract-discoveries",
+        "type": "markdown",
+        "body": "## العقود التي حسمها الاختبار الحي هي التي وجّهت التنفيذ\n\n**تمت معالجة كل اختلاف ظهر من الخادم كمعرفة عقدية، لا كرسالة خطأ عابرة.** المقارنة الآمنة بين الطلبات الموقعة وغير الموقعة أثبتت أن `projects` تستخدم بيانات اعتماد المؤسسة، بينما `analytics` تتطلب توقيع المشروع. كذلك رفض الخادم تحديث مشروع بجسم فارغ، فأصبحت الواجهة تشترط حقلاً واحدًا على الأقل وتدعم حقول المشروع المعلنة، ومنها Webhook وLogout والإعدادات الافتراضية وميزات الغرفة.\n\n**مسار الاجتماع يحافظ على رابط الاجتماع النهائي كما هو.** بعد استجابة إنشاء/بدء/انضمام الغرفة، تُمرَّر قيمة `final_link` إلى تجربة الاجتماع كي يستخرج محرك الاجتماع ما يحتاجه داخليًا؛ لا تُسرَّب الرموز أو تفاصيل الوسائط إلى مستخدم الـ SDK.\n\n**الأثر التشغيلي:** رسائل مثل `Invalid or missing api_key` و`Missing hash_signature` و`At least one ... must be provided` لم تعد تنتهي برسالة عامة؛ تظهر كاستثناءات Qriib مفهومة تحتوي رسالة الخادم والحالة والسياق."
+      },
+      {
+        "id": "phase-table-intro",
+        "type": "markdown",
+        "body": "## التقدم يطابق دورة المنهجية، وليس مجرد قائمة تعديلات\n\n**ثمانية أطوار لديها تنفيذ أو تحقق مباشر، وطور النشر ما زال بوابة مقصودة قبل Production.** يبيّن المخطط أين يقف العمل الآن، ثم يسجل الجدول الدليل العملي لكل طور وحالته الحالية. "
+      },
+      {
+        "id": "phase-status-chart-block",
+        "type": "chart",
+        "chartId": "phase-status-chart"
+      },
+      {
+        "id": "phase-table",
+        "type": "table",
+        "tableId": "phase-status"
+      },
+      {
+        "id": "generation-and-verification",
+        "type": "markdown",
+        "body": "## التوليد تم على مهام صغيرة، والتحقق تجاوز نجاح التحليل الساكن\n\n**تم تقسيم التنفيذ إلى طبقات يمكن مراجعتها منفردة:** أساس بيانات الاعتماد والتوقيع، النقل الداخلي، ترحيل الغرف، موارد الإدارة، ثم صفحات اختبار مستقلة. وقد سُجلت التغييرات في commits واضحة بدلاً من دمج تعديلات واسعة غير قابلة للتدقيق.\n\n**بوابة التحقق الآلية اجتازت الدليل المتاح.** تم تشغيل اختبارات `qriib_meet` واختبارات تطبيق المثال بنجاح، ونجح `flutter analyze` للمشروعين دون أخطاء، كما نجح بناء Android Debug وبناء iOS Debug بدون توقيع. يغطي ذلك التوقيع، الرؤوس، المسارات، الأجسام، تحويل أخطاء الخادم، وواجهات الاختبار.\n\n**ما لا يدّعيه هذا الدليل:** البناء والاختبارات المحلية لا يثبتان وحدهما كل صلاحية أو مخطط في بيئة Production. لذلك تبقى البوابة التكاملية الحية منفصلة ومطلوبة قبل قرار النشر."
+      },
+      {
+        "id": "production-gates",
+        "type": "markdown",
+        "body": "## بوابة Production: جاهز للاختبار النهائي، وليس إعلان إطلاق تلقائي\n\n**الحالة الحالية: مشروط جاهز (Conditional Ready).** لا يوجد فشل بناء معروف في Android أو iOS، وتم تثبيت التصحيحات التي كشفتها استجابات API الفعلية. لكن منهجية V2.0 تشترط ثلاث بوابات قبل النشر: آلية، وبشرية، وتكاملية على بيئة حقيقية.\n\n1. **اختبار حي موثق لكل endpoint** باستخدام أدوار ومفاتيح صحيحة، مع التحقق من نجاح الحالة والفشل المتوقع.\n2. **اعتماد مخطط `room_features` و`default_lock_settings`** قبل اعتباره عقدًا نهائيًا؛ الواجهة تحفظهما كـ JSON لأن تفاصيلهما الداخلية لم تُثبت بعد في الدليل المتاح.\n3. **مراجعة بشرية لمسار الاجتماع والصلاحيات ورسائل الخطأ** على أجهزة فعلية، بما في ذلك الدخول والخروج والتنقل بعد انتهاء الاجتماع.\n4. **خطة طرح تدريجي وتراجع مكتوبة** تتضمن ما يراقَب وحد الرجوع، قبل إصدار النسخة للعملاء.\n\n**الأثر على هدف نهاية الأسبوع:** يمكن الوصول إلى Production خلال الأسبوع إذا أُغلقت هذه البوابات بدليل مسجل؛ لا ينبغي تجاوزها بسبب نجاح الـ build فقط."
+      },
+      {
+        "id": "feedback-loop",
+        "type": "markdown",
+        "body": "## التغذية الراجعة تحولت إلى تحسينات في العقد والاختبار\n\n**المسار المتبع كان: استجابة حقيقية ← سبب واضح ← مواصفة/عقد محدث ← اختبار أو واجهة محدثة.** أمثلة ذلك: تصحيح نطاق بيانات اعتماد المشروعات، إضافة توقيع التحليلات، ومنع طلب تحديث المشروع الفارغ قبل إرساله. هذه هي حلقة التغذية الراجعة في V2.0: المشكلة لا تعالج في الكود فقط، بل تعود لتحديث المعرفة القابلة لإعادة الاستخدام.\n\n**القيمة للمرحلة التالية:** أي استجابة جديدة من API أو سلوك مختلف في جهاز فعلي سيُسجل كفرق في العقد أو المواصفة، ثم يُختبر قبل دمجه؛ وبذلك لا تتحول أخطاء التكامل المتكررة إلى معرفة شفوية."
+      },
+      {
+        "id": "open-questions",
+        "type": "markdown",
+        "body": "## أسئلة مفتوحة قبل الإطلاق\n\n- ما المخطط المعتمد رسميًا ومجموعة القيم الصحيحة لحقلي `room_features` و`default_lock_settings`؟\n- هل جميع endpoints الجديدة تتبع بالفعل نفس سياسة بيانات الاعتماد والتوقيع التي أثبتها الاختبار الحالي، أم توجد استثناءات موثقة؟\n- ما مؤشرات المراقبة وحدود التراجع المتفق عليها بعد الإصدار الأول؟\n- ما النسخة وطريقة التوزيع النهائية للحزمة التي سيستهلكها العملاء؟"
+      },
+      {
+        "id": "caveats",
+        "type": "markdown",
+        "body": "## افتراضات وحدود التقرير\n\n**هذا التقرير يوثق ما تم تنفيذه والتحقق منه حتى 5 أغسطس 2026؛ لا يعرض قياس استخدام أو أداء من الإنتاج.** حالة الجاهزية مبنية على نتائج الاختبارات والتحليل والبناء، وعلى الاستجابات الحية التي فُحصت أثناء التكامل. أما سلوك خادم Qriib ومخططات الحقول غير الموثقة فيبقيان مصدر مخاطرة خارج كود SDK حتى يتم اعتمادهما واختبارهما تكامليًا."
+      },
+      {
+        "id": "final-summary",
+        "type": "markdown",
+        "body": "## الملخص الختامي\n\n**أنجز الفريق هذا الأسبوع انتقال Qriib Meet من تكامل موزع إلى SDK موحد قابل للاختبار، مع توثيق وتصحيح العقود التي كشفها API الحقيقي.** البنية الأساسية، مسارات الإدارة، تجربة الاجتماع، التطبيق التجريبي، والتحقق متعدد المنصات موجودة وتعمل كقاعدة قوية للإصدار.\n\n**القرار المقترح للقيادة:** الإبقاء على هدف Production بنهاية الأسبوع، بشرط إغلاق بوابات التكامل الحي، اعتماد المخططات المتبقية، وتوثيق خطة الطرح والتراجع. عندها يصبح قرار النشر قائمًا على دليل قابل للمراجعة، لا على نجاح البناء وحده."
+      }
+    ]
+  },
+  "snapshot": {
+    "version": 1,
+    "generatedAt": "2026-08-05T12:00:00Z",
+    "status": "ready",
+    "datasets": {
+      "summary": [
+        {
+          "resource_domains": 5,
+          "verified_targets": 2,
+          "remaining_release_gates": 4
+        }
+      ],
+      "methodology_phases": [
+        {
+          "phase_order": 0,
+          "phase": "0 — الاستطلاع",
+          "evidence": "جرد الحزم القائمة ومسارات التكامل، ثم اختيار إعادة الاستخدام داخل منتج قائم.",
+          "state": "منفذ"
+        },
+        {
+          "phase_order": 1,
+          "phase": "1 — النية والحدود",
+          "evidence": "تحديد SDK موحد للعميل؛ نقل النقل والتوقيع والأخطاء إلى `qriib_meet`.",
+          "state": "منفذ"
+        },
+        {
+          "phase_order": 2,
+          "phase": "2 — الاستنطاق والعقود",
+          "evidence": "إثبات نطاق الاعتمادات والتوقيع وتحقق جسم تحديث المشروع من استجابات API الحية.",
+          "state": "منفذ ومثبت"
+        },
+        {
+          "phase_order": 3,
+          "phase": "3 — المخطط وDelta",
+          "evidence": "هيكل موارد موحد: rooms، meetings، analytics، projects، recordings.",
+          "state": "منفذ"
+        },
+        {
+          "phase_order": 4,
+          "phase": "4 — المواصفات",
+          "evidence": "توثيق استخدام SDK، عقود الموارد، ورسائل الخطأ التي يراها المستهلك.",
+          "state": "منفذ"
+        },
+        {
+          "phase_order": 5,
+          "phase": "5 — التقسيم",
+          "evidence": "مهام مستقلة للتوقيع والنقل وترحيل الغرف وموارد الإدارة والتطبيق التجريبي.",
+          "state": "منفذ"
+        },
+        {
+          "phase_order": 6,
+          "phase": "6 — التوليد",
+          "evidence": "تنفيذ طبقة النقل الداخلية وواجهات الموارد وصفحات اختبار endpoints.",
+          "state": "منفذ"
+        },
+        {
+          "phase_order": 7,
+          "phase": "7 — التحقق",
+          "evidence": "اختبارات Flutter وتحليل ساكن وبناء Android وiOS ناجحة.",
+          "state": "اجتاز الدليل المتاح"
+        },
+        {
+          "phase_order": 8,
+          "phase": "8 — النشر",
+          "evidence": "بقي اختبار تكاملي حي، مراجعة بشرية، وخطة طرح/تراجع قبل الإصدار.",
+          "state": "بوابة قبل Production"
+        },
+        {
+          "phase_order": 9,
+          "phase": "9 — التغذية الراجعة",
+          "evidence": "تحويل فروق API المكتشفة إلى تعديلات عقد وواجهة واختبار.",
+          "state": "نشط"
+        }
+      ],
+      "status_counts": [
+        {
+          "state": "تنفيذ",
+          "phase_count": 6,
+          "meaning": "أطوار أنجزت مخرجاتها الأساسية."
+        },
+        {
+          "state": "تحقق",
+          "phase_count": 2,
+          "meaning": "أطوار لها دليل عقدي أو آلي مباشر."
+        },
+        {
+          "state": "بوابة إصدار",
+          "phase_count": 1,
+          "meaning": "لا يُتجاوز قبل قرار Production."
+        },
+        {
+          "state": "متابعة",
+          "phase_count": 1,
+          "meaning": "حلقة تغذية راجعة مستمرة بعد التنفيذ."
+        }
+      ]
+    }
+  },
+  "sources": [
+      {
+        "id": "methodology-v2",
+        "label": "Qriib AI Engineering Methodology V2.0",
+        "path": "Qriib-AI-Engineering-Methodology-V2.0.pdf",
+        "query": {
+          "engine": "SQLite",
+          "language": "sql",
+          "sql": "WITH release_gates(gate_count) AS (VALUES (4)) SELECT gate_count FROM release_gates;",
+          "description": "Static, reviewed count of the four production gates derived from the V2.0 deployment requirements and the current delivery review.",
+          "tables_used": ["Qriib-AI-Engineering-Methodology-V2.0.pdf"],
+          "metric_definitions": ["remaining_release_gates: count of documented release gates still required before Production approval."]
+        }
+      },
+      {
+        "id": "delivery-evidence",
+        "label": "Qriib Meet SDK delivery and verification evidence",
+        "path": "qriib_meet/",
+        "query": {
+          "engine": "SQLite",
+          "language": "sql",
+          "sql": "WITH summary(resource_domains, verified_targets) AS (VALUES (5, 2)) SELECT resource_domains, verified_targets FROM summary;",
+          "description": "Static, reviewed summary of the public resource domains and successful platform build targets in the workspace verification evidence.",
+          "tables_used": ["qriib_meet/", "git history", "Flutter test and build outputs"],
+          "metric_definitions": ["resource_domains: count of public QriibMeetClient resource domains (rooms, meetings, analytics, projects, recordings).", "verified_targets: count of platforms with a successful Debug build in the recorded verification run (Android and iOS)."]
+        }
+      },
+    {
+      "id": "test-app-evidence",
+      "label": "Qriib Meet management test application evidence",
+      "path": "v4_simple_testapp/"
+    },
+    {
+      "id": "phase-status-evidence",
+      "label": "Qriib methodology phase-status assessment",
+      "path": "qriib_meet/",
+      "query": {
+        "engine": "SQLite",
+        "language": "sql",
+        "sql": "WITH phase_status(phase_order, state) AS (VALUES (0, 'تنفيذ'), (1, 'تنفيذ'), (2, 'تحقق'), (3, 'تنفيذ'), (4, 'تنفيذ'), (5, 'تنفيذ'), (6, 'تنفيذ'), (7, 'تحقق'), (8, 'بوابة إصدار'), (9, 'متابعة')) SELECT phase_order, state FROM phase_status ORDER BY phase_order;",
+        "description": "Reviewed classification of the ten V2.0 phases based on recorded delivery, test, build, and release-gate evidence.",
+        "tables_used": ["qriib_meet/", "v4_simple_testapp/", "Qriib-AI-Engineering-Methodology-V2.0.pdf"],
+        "metric_definitions": ["phase_count: count of V2.0 phases in each current state; classification is a delivery-status assessment, not a production usage metric."]
+      }
+    }
+  ]
+}
