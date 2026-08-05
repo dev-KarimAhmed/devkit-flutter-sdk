@@ -5,35 +5,41 @@ import 'config.dart';
 import 'features/rooms/room_dashboard_page.dart';
 import 'ui/tester_theme.dart';
 
-void main() => runApp(const VCloudTestApp());
+void main() => runApp(const QriibTestApp());
 
-class VCloudTestApp extends StatelessWidget {
-  const VCloudTestApp({super.key});
+class QriibTestApp extends StatelessWidget {
+  const QriibTestApp({super.key});
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     theme: TesterTheme.materialTheme,
-    home: const VCloudTestPage(),
+    home: const QriibTestPage(),
   );
 }
 
-class VCloudTestPage extends StatefulWidget {
-  const VCloudTestPage({super.key});
+class QriibTestPage extends StatefulWidget {
+  const QriibTestPage({super.key});
 
   @override
-  State<VCloudTestPage> createState() => _VCloudTestPageState();
+  State<QriibTestPage> createState() => _QriibTestPageState();
 }
 
-class _VCloudTestPageState extends State<VCloudTestPage> {
+class _QriibTestPageState extends State<QriibTestPage> {
   late final QriibMeetClient _client;
 
   @override
   void initState() {
     super.initState();
-    _client = QriibMeetClient.withProjectCredentials(
-      apiKey: Config.projectApiKey,
-      secretKey: Config.projectSecretKey,
+    _client = QriibMeetClient.withCredentials(
+      organization: const QriibOrganizationCredentials(
+        apiKey: Config.organizationApiKey,
+        secretKey: Config.organizationSecretKey,
+      ),
+      project: const QriibProjectCredentials(
+        apiKey: Config.projectApiKey,
+        secretKey: Config.projectSecretKey,
+      ),
       baseUrl: Config.baseUrl,
     );
   }
@@ -45,5 +51,5 @@ class _VCloudTestPageState extends State<VCloudTestPage> {
   }
 
   @override
-  Widget build(BuildContext context) => RoomDashboardPage(client: _client);
+  Widget build(BuildContext context) => DashboardPage(client: _client);
 }

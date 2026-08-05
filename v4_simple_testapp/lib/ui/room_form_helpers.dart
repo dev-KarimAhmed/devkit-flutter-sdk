@@ -12,11 +12,11 @@ String? optionalText(TextEditingController controller) {
   return value.isEmpty ? null : value;
 }
 
-V4RoomMetadata roomMetadata({
+QriibRoomMetadata roomMetadata({
   required TextEditingController title,
   required TextEditingController welcomeMessage,
   required TextEditingController duration,
-}) => V4RoomMetadata(
+}) => QriibRoomMetadata(
   roomTitle: requiredText(title, 'Room title'),
   welcomeMessage: optionalText(welcomeMessage),
   roomDuration: int.tryParse(duration.text.trim()),

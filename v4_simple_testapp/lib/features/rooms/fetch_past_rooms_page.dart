@@ -17,7 +17,7 @@ class _FetchPastRoomsPageState extends State<FetchPastRoomsPage> {
   final _roomIds = TextEditingController();
   final _from = TextEditingController(text: '0');
   final _limit = TextEditingController(text: '10');
-  V4PastRoomsOrder _order = V4PastRoomsOrder.desc;
+  QriibPastRoomsOrder _order = QriibPastRoomsOrder.desc;
 
   @override
   void dispose() {
@@ -38,10 +38,10 @@ class _FetchPastRoomsPageState extends State<FetchPastRoomsPage> {
       ),
       EndpointTextField(controller: _from, label: 'From', number: true),
       EndpointTextField(controller: _limit, label: 'Limit', number: true),
-      DropdownButtonFormField<V4PastRoomsOrder>(
+      DropdownButtonFormField<QriibPastRoomsOrder>(
         initialValue: _order,
         decoration: const InputDecoration(labelText: 'Order by'),
-        items: V4PastRoomsOrder.values
+        items: QriibPastRoomsOrder.values
             .map(
               (order) =>
                   DropdownMenuItem(value: order, child: Text(order.name)),

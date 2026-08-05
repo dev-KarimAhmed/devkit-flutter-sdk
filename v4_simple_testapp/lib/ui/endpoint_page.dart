@@ -57,7 +57,7 @@ class _EndpointPageState extends State<EndpointPage> {
       await widget.onSuccess?.call(context, response);
     } on QriibMeetException catch (error) {
       _showError(error.message);
-    } on VCloudError catch (error) {
+    } on QriibApiException catch (error) {
       _showError(messageFromResponseBody(error.response) ?? error.message);
     } catch (_) {
       _showError('The operation could not finish.');
