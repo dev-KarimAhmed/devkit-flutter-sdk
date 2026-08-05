@@ -195,6 +195,23 @@ final project = await qriib.projects.getProject(projectId: 'PROJECT_ID');
 All three resources return `Map<String, dynamic>` so every server field stays
 available while the API response schemas remain undocumented.
 
+Update a project by supplying at least one documented field. Nested settings
+are passed as JSON-shaped collections because their inner schema is API-owned:
+
+```dart
+await qriib.projects.updateProject(
+  projectId: 'PROJECT_ID',
+  defaultProject: true,
+  webhookUrl: 'https://example.com/qriib-webhook',
+  roomFeatures: const [
+    {'chat': true},
+  ],
+  defaultLockSettings: const {
+    'locked': true,
+  },
+);
+```
+
 ## Meeting behavior
 
 `meetings.join` pushes the embedded meeting route. It accepts:

@@ -50,16 +50,48 @@ void main() {
     expect(captured!.headers['hash-signature'], isNotEmpty);
   });
 
-  test('sends the documented empty update body', () async {
+  test('serializes every supported project update field', () async {
     RequestOptions? captured;
     final projects = QriibProjects(_transport((options) => captured = options));
 
-    await projects.updateProject(projectId: 'project-1');
+    await projects.updateProject(
+      projectId: 'project-1',
+      defaultProject: true,
+      webhookUrl: 'https://example.test/webhook',
+      logoutUrl: 'https://example.test/logout',
+      roomFeatures: const [
+        {'chat': true},
+      ],
+      defaultLockSettings: const {'locked': true},
+    );
 
     expect(captured!.method, 'PUT');
     expect(captured!.uri.path, '/api/v4/projects/update_project/project-1');
-    expect(captured!.data, '{}');
+    expect(jsonDecode(captured!.data as String), {
+      'default_project': true,
+      'webhook_url': 'https://example.test/webhook',
+      'logout_url': 'https://example.test/logout',
+      'room_features': [
+        {'chat': true},
+      ],
+      'default_lock_settings': {'locked': true},
+    });
     expect(captured!.headers['key'], 'organization-key');
+  });
+
+  test('rejects an update without any update fields', () async {
+    final projects = QriibProjects(_transport((_) {}));
+
+    await expectLater(
+      projects.updateProject(projectId: 'project-1'),
+      throwsA(
+        isA<QriibMeetException>().having(
+          (error) => error.message,
+          'message',
+          'Provide at least one project update field.',
+        ),
+      ),
+    );
   });
 
   test('updates project status with a signed status body', () async {

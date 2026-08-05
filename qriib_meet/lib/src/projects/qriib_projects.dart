@@ -1,4 +1,5 @@
 import '../http/qriib_api_transport.dart';
+import '../meetings/qriib_meet_exception.dart';
 
 /// Project-management API entry point.
 class QriibProjects {
@@ -34,9 +35,30 @@ class QriibProjects {
         query: {'organization_id': organizationId},
       );
 
-  /// Sends the documented empty update body for [projectId].
-  Future<Map<String, dynamic>> updateProject({required String projectId}) =>
-      _request('PUT', '/projects/update_project/$projectId', data: const {});
+  /// Updates the documented optional settings for [projectId].
+  Future<Map<String, dynamic>> updateProject({
+    required String projectId,
+    bool? defaultProject,
+    String? webhookUrl,
+    String? logoutUrl,
+    List<Map<String, dynamic>>? roomFeatures,
+    Map<String, dynamic>? defaultLockSettings,
+  }) async {
+    final updates = <String, dynamic>{
+      if (defaultProject != null) 'default_project': defaultProject,
+      if (webhookUrl != null) 'webhook_url': webhookUrl,
+      if (logoutUrl != null) 'logout_url': logoutUrl,
+      if (roomFeatures != null) 'room_features': roomFeatures,
+      if (defaultLockSettings != null)
+        'default_lock_settings': defaultLockSettings,
+    };
+    if (updates.isEmpty) {
+      throw const QriibMeetException(
+          'Provide at least one project update field.');
+    }
+    return _request('PUT', '/projects/update_project/$projectId',
+        data: updates);
+  }
 
   /// Changes [projectId] to [status].
   Future<Map<String, dynamic>> updateProjectStatus({
