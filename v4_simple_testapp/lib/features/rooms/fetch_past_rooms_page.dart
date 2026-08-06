@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qriib_meet/qriib_meet.dart';
 
+import '../../config.dart';
 import '../../ui/endpoint_page.dart';
 import '../../ui/room_form_helpers.dart';
 
@@ -14,6 +15,7 @@ class FetchPastRoomsPage extends StatefulWidget {
 }
 
 class _FetchPastRoomsPageState extends State<FetchPastRoomsPage> {
+  final _projectId = TextEditingController(text: Config.projectId);
   final _roomIds = TextEditingController();
   final _from = TextEditingController(text: '0');
   final _limit = TextEditingController(text: '10');
@@ -21,6 +23,7 @@ class _FetchPastRoomsPageState extends State<FetchPastRoomsPage> {
 
   @override
   void dispose() {
+    _projectId.dispose();
     _roomIds.dispose();
     _from.dispose();
     _limit.dispose();
@@ -32,6 +35,7 @@ class _FetchPastRoomsPageState extends State<FetchPastRoomsPage> {
     title: 'Fetch past rooms',
     description: 'List completed rooms with optional IDs and pagination.',
     fields: [
+      EndpointTextField(controller: _projectId, label: 'Project ID'),
       EndpointTextField(
         controller: _roomIds,
         label: 'Room IDs (comma-separated)',
@@ -51,6 +55,7 @@ class _FetchPastRoomsPageState extends State<FetchPastRoomsPage> {
       ),
     ],
     action: () => widget.client.rooms.fetchPastRooms(
+      projectId: requiredText(_projectId, 'Project ID'),
       roomIds: optionalText(_roomIds)
           ?.split(',')
           .map((id) => id.trim())

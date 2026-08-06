@@ -29,6 +29,5 @@ class QriibRecordings {
         method: 'GET',
         path: path,
         queryParameters: query,
-        signed: false,
       );
 }

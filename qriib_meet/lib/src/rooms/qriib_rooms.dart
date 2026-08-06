@@ -98,12 +98,14 @@ class QriibRooms {
       _request('POST', '/rooms/end_room', data: {'room_id': roomId});
 
   Future<Map<String, dynamic>> fetchPastRooms({
+    required String projectId,
     List<String>? roomIds,
     int? from,
     int? limit,
     QriibPastRoomsOrder? orderBy,
   }) =>
       _request('POST', '/rooms/fetch_past_rooms', data: {
+        'project_id': projectId,
         if (roomIds != null) 'room_ids': roomIds,
         if (from != null) 'from': from,
         if (limit != null) 'limit': limit,

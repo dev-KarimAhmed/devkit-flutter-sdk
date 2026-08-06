@@ -33,6 +33,30 @@ void main() {
     expect(captured!.uri.queryParameters['room_id'], 'room-1');
   });
 
+  test('fetchPastRooms forwards the project pagination body', () async {
+    RequestOptions? captured;
+    final rooms = _rooms((options) => captured = options);
+
+    await rooms.fetchPastRooms(
+      projectId: 'project-1',
+      from: 0,
+      limit: 10,
+      orderBy: QriibPastRoomsOrder.desc,
+    );
+
+    expect(captured!.method, 'POST');
+    expect(captured!.uri.path, '/api/v4/rooms/fetch_past_rooms');
+    expect(
+      jsonDecode(captured!.data as String),
+      <String, dynamic>{
+        'project_id': 'project-1',
+        'from': 0,
+        'limit': 10,
+        'order_by': 'DESC',
+      },
+    );
+  });
+
   test('scheduled rooms preserve string timeout values', () async {
     RequestOptions? captured;
     final rooms = _rooms((options) => captured = options);

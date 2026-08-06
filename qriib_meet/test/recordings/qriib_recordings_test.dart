@@ -4,7 +4,7 @@ import 'package:qriib_meet/qriib_meet.dart';
 import 'package:qriib_meet/src/http/qriib_api_transport.dart';
 
 void main() {
-  test('gets one record by room ID without a hash signature', () async {
+  test('gets one record by room ID with a signed project request', () async {
     RequestOptions? captured;
     final recordings =
         QriibRecordings(_transport((options) => captured = options));
@@ -13,7 +13,7 @@ void main() {
 
     expect(captured!.uri.path, '/api/v4/recordings/get_record');
     expect(captured!.uri.queryParameters['room_id'], 'room-1');
-    expect(captured!.headers.containsKey('hash-signature'), isFalse);
+    expect(captured!.headers['hash-signature'], isNotEmpty);
   });
 
   test('gets a recording link by its path identifier', () async {
@@ -27,7 +27,7 @@ void main() {
       captured!.uri.path,
       '/api/v4/recordings/get_recording_link/recording-1',
     );
-    expect(captured!.headers.containsKey('hash-signature'), isFalse);
+    expect(captured!.headers['hash-signature'], isNotEmpty);
   });
 
   test('gets records by project ID', () async {
@@ -39,6 +39,7 @@ void main() {
 
     expect(captured!.uri.path, '/api/v4/recordings/get_records');
     expect(captured!.uri.queryParameters['project_id'], 'project-1');
+    expect(captured!.headers['hash-signature'], isNotEmpty);
   });
 }
 
