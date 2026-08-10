@@ -40,8 +40,8 @@ class QriibRooms {
     required String projectId,
     required String clientRoomId,
     required QriibRoomMetadata metadata,
-    String? name,
-    String? moderatorId,
+     String? name,
+     String? moderatorId,
     Object? maxParticipants,
     Object? emptyTimeout,
   }) =>

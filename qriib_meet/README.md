@@ -1,4 +1,4 @@
-# Qriib Meet
+# Qriib Meet — Flutter integration guide
 
 `qriib_meet` is the single Flutter package an application uses to create and
 manage Qriib rooms, then open the embedded Qriib meeting experience.
@@ -11,6 +11,119 @@ Do not import an additional meeting or media package in the application.
 `qriib_meet` contains its private media engine and exports the public room
 models and errors needed by the examples below.
 
+## Before you start
+
+`qriib_meet` is a Flutter package for Android and iOS applications. The API
+client signs management requests with Qriib credentials, while a meeting is
+opened with the fresh `final_link` returned by the Qriib API.
+
+For a production consumer app, do **not** hard-code organization or project
+secret keys in source control or expose them to untrusted users. Keep them in a
+secure backend or a controlled application configuration, and never log a
+`final_link`.
+
+## Installation
+
+After the hosted package release, add the package to your Flutter app:
+
+```yaml
+dependencies:
+  flutter:
+    sdk: flutter
+  qriib_meet: ^0.1.0
+```
+
+Then fetch dependencies:
+
+```bash
+flutter pub get
+```
+
+Import only the public package entry point:
+
+```dart
+import 'package:qriib_meet/qriib_meet.dart';
+```
+
+## Five-minute integration
+
+1. Create one `QriibMeetClient` when your feature starts.
+2. Call a room API such as `createQuickVideoRoom` or `joinRoom`.
+3. Read the server-returned `final_link` and call `client.meetings.join`.
+4. The package pushes the full-screen meeting UI. It owns camera, microphone,
+   participants, leaving, and the authorized end-for-everyone action.
+
+```dart
+class VideoCallButton extends StatefulWidget {
+  const VideoCallButton({super.key});
+
+  @override
+  State<VideoCallButton> createState() => _VideoCallButtonState();
+}
+
+class _VideoCallButtonState extends State<VideoCallButton> {
+  late final QriibMeetClient _qriib;
+
+  @override
+  void initState() {
+    super.initState();
+    _qriib = QriibMeetClient.withProjectCredentials(
+      apiKey: 'YOUR_PROJECT_API_KEY',
+      secretKey: 'YOUR_PROJECT_SECRET_KEY',
+      baseUrl: 'https://api.qriib.dev',
+      enableNetworkLogging: false,
+    );
+  }
+
+  @override
+  void dispose() {
+    _qriib.close();
+    super.dispose();
+  }
+
+  Future<void> _startCall() async {
+    try {
+      final response = await _qriib.rooms.createQuickVideoRoom(
+        projectId: 'YOUR_PROJECT_ID',
+        clientRoomId: 'support-call-123',
+        metadata: const QriibRoomMetadata(roomTitle: 'Support call'),
+      );
+
+      final finalLink = response['final_link'];
+      if (finalLink is! String || finalLink.isEmpty) {
+        throw const QriibMeetException(
+          'The room response has no meeting link.',
+        );
+      }
+
+      await _qriib.meetings.join(
+        context: context,
+        finalLink: finalLink,
+        roomId: response['room_id'] as String?,
+      );
+    } on QriibMeetException catch (error) {
+      _showError(error.message);
+    } on QriibApiException catch (error) {
+      _showError(error.message);
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) => ElevatedButton.icon(
+        onPressed: _startCall,
+        icon: const Icon(Icons.video_call),
+        label: const Text('Start video call'),
+      );
+}
+```
+
+`clientRoomId` must be unique in the selected project. Use an ID from your
+backend domain, for example an order, appointment, or support-ticket ID.
+
 ## What it provides
 
 - `QriibMeetClient` — API client that can use project and organization credentials.
@@ -20,6 +133,22 @@ models and errors needed by the examples below.
 - `client.analytics`, `client.projects`, and `client.recordings` — management
   and reporting endpoints.
 
+## Credentials and resource access
+
+The client automatically signs the appropriate requests. You do not create
+your own Dio client, headers, `key`, or `hash-signature` values.
+
+| Resource | Required credentials | Main use |
+| --- | --- | --- |
+| `client.rooms` | Project | Create, join, schedule, inspect, and end rooms |
+| `client.meetings` | Project credentials on the client; fresh server `final_link` to join | Open the embedded meeting UI |
+| `client.analytics` | Project | Read room analytics |
+| `client.recordings` | Project | Read recording data and links |
+| `client.projects` | Organization | Create and manage projects |
+
+Use `withProjectCredentials` for meeting and room-only applications. Use
+`withCredentials` when the same app also calls organization/project-management
+operations.
 
 ## Create the client once
 
@@ -169,6 +298,10 @@ started `room_id`, then pass the link from that join response to
 | Inspect | `getRoomStatus`, `getActiveRoomInfo`, `getActiveRoomsInfo`, `fetchPastRooms` |
 | End | `endRoom` |
 
+All resource methods return `Future<Map<String, dynamic>>`. This deliberately
+preserves the server response while API response schemas remain flexible. Read
+only the fields your integration needs, such as `room_id` and `final_link`.
+
 ## Analytics, projects, and recordings
 
 `client.analytics.getAnalytics(roomId: ...)` and all `client.recordings`
@@ -235,6 +368,15 @@ and ending the room for everyone. Pass the `room_id` from the room response to
 enable the authorized **End for everyone** action. When the user leaves or the
 room is disconnected, the meeting route closes and `onDisconnected` is called.
 
+| Parameter | Use |
+| --- | --- |
+| `context` | The Flutter context used to push the full-screen meeting route. |
+| `finalLink` | Required. Pass the complete, fresh server response unchanged. |
+| `roomId` | Optional, but required for the authorized **End for everyone** control. |
+| `userName`, `userImage` | Optional integration fields. The server-issued meeting link remains the source of participant identity and authorization. |
+| `mediaServerUrl` | Optional Qriib-provided staging/self-hosted endpoint override. |
+| `onDisconnected` | Optional callback after the meeting route closes. |
+
 `mediaServerUrl` is optional and defaults to the Qriib meeting endpoint. Use
 it only for a Qriib-provided staging or self-hosted endpoint; never place media
 secrets in the client application.
@@ -258,8 +400,14 @@ try {
 ```
 
 `QriibMeetException` covers local validation, including a missing or malformed
-meeting link. `QriibApiException` represents a failed API request and includes
-the server response and HTTP status for application-level error handling.
+meeting link and local meeting/device errors. `QriibSessionException` and
+`QriibNetworkException` are meeting-specific subclasses. `QriibApiException`
+represents a failed API request and includes the server response and HTTP
+status for application-level error handling.
+
+For API errors, prefer `error.message`; it contains a meaningful server message
+when one is available, for example `Client room ID already exists`. Do not show
+or log raw request credentials or meeting links.
 
 ## Host application permissions
 
@@ -285,4 +433,21 @@ config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] << 'PERMISSION_MICROPHONE=
 ```
 
 The embedded meeting requests media access when the user enters the meeting
-flow.
+flow. A simulator may not provide a real camera or microphone; in that case the
+meeting can still open with local media disabled. Verify camera and microphone
+behavior on physical Android and iOS devices before releasing your app.
+
+## Test application
+
+This repository includes [`v4_simple_testapp`](../v4_simple_testapp), a manual
+SDK playground. It has separate forms for room, project, analytics, and
+recording APIs, plus **Open video meeting** for pasting a `final_link` directly.
+
+```bash
+cd ../v4_simple_testapp
+flutter pub get
+flutter run
+```
+
+Copy `lib/config.example.dart` to `lib/config.dart` and provide test-only
+credentials before running it. Never commit that generated configuration file.
