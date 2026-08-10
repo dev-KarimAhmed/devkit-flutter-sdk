@@ -4,6 +4,7 @@ import '../http/qriib_api_transport.dart';
 import '../qriibkit/qriibkit_client.dart' as engine;
 import 'qriib_meet_exception.dart';
 import 'qriib_meeting_models.dart';
+import 'qriib_media_permissions.dart';
 
 /// Default Qriib media endpoint used by V.cloud room tokens.
 const qriibDefaultMediaServerUrl = 'https://meet.qriib.live/';
@@ -45,9 +46,11 @@ class _QriibKitMeetingSession implements QriibMeetingSession {
         'The meeting link does not contain a media access token.',
       );
     }
+    engine.Room? room;
     try {
+      final mediaAccess = await requestQriibMeetingMediaAccess();
       await engine.QriibKitClient.initialize();
-      final room = engine.Room(
+      room = engine.Room(
         roomOptions: const engine.RoomOptions(
           defaultCameraCaptureOptions: engine.CameraCaptureOptions(
             cameraPosition: engine.CameraPosition.front,
@@ -58,12 +61,17 @@ class _QriibKitMeetingSession implements QriibMeetingSession {
       final session = _QriibKitMeetingSession._(room, transport);
       room.addListener(session._publishState);
       await room.connect(serverUrl, mediaToken);
-      await room.localParticipant?.setCameraEnabled(true);
-      await room.localParticipant?.setMicrophoneEnabled(true);
+      await session._enableInitialMedia(mediaAccess);
       session._publishState();
       return session;
-    } catch (error) {
-      throw QriibSessionException('Unable to join the meeting: $error');
+    } on QriibMeetException {
+      rethrow;
+    } catch (_) {
+      await room?.disconnect();
+      await room?.dispose();
+      throw const QriibSessionException(
+        'Unable to connect to the meeting. Check your connection and try again.',
+      );
     }
   }
 
@@ -75,21 +83,41 @@ class _QriibKitMeetingSession implements QriibMeetingSession {
 
   @override
   Future<void> setCameraEnabled(bool enabled) async {
+    if (enabled && !await _cameraPermissionGranted()) {
+      throw const QriibSessionException(
+        'Camera permission is required to turn on the camera.',
+      );
+    }
     try {
       await _room.localParticipant?.setCameraEnabled(enabled);
       _publishState(cameraEnabled: enabled);
     } catch (error) {
-      throw QriibSessionException('Unable to update the camera: $error');
+      throw QriibSessionException(
+        qriibMediaStartFailureMessage(
+          error,
+          source: QriibMeetingMediaSource.camera,
+        ),
+      );
     }
   }
 
   @override
   Future<void> setMicrophoneEnabled(bool enabled) async {
+    if (enabled && !await _microphonePermissionGranted()) {
+      throw const QriibSessionException(
+        'Microphone permission is required to turn on the microphone.',
+      );
+    }
     try {
       await _room.localParticipant?.setMicrophoneEnabled(enabled);
       _publishState(microphoneEnabled: enabled);
     } catch (error) {
-      throw QriibSessionException('Unable to update the microphone: $error');
+      throw QriibSessionException(
+        qriibMediaStartFailureMessage(
+          error,
+          source: QriibMeetingMediaSource.microphone,
+        ),
+      );
     }
   }
 
@@ -133,6 +161,32 @@ class _QriibKitMeetingSession implements QriibMeetingSession {
       if (!_states.isClosed) await _states.close();
     }
   }
+
+  Future<void> _enableInitialMedia(QriibMeetingMediaAccess access) async {
+    if (access.cameraGranted) {
+      try {
+        await _room.localParticipant?.setCameraEnabled(true);
+        _publishState(cameraEnabled: true);
+      } catch (_) {
+        // A simulator or device without an available camera may still join and
+        // receive the meeting. The camera control remains available to retry.
+      }
+    }
+    if (access.microphoneGranted) {
+      try {
+        await _room.localParticipant?.setMicrophoneEnabled(true);
+        _publishState(microphoneEnabled: true);
+      } catch (_) {
+        // Keep the meeting available when local microphone capture is absent.
+      }
+    }
+  }
+
+  Future<bool> _cameraPermissionGranted() async =>
+      requestQriibMeetingMediaPermission(QriibMeetingMediaSource.camera);
+
+  Future<bool> _microphonePermissionGranted() async =>
+      requestQriibMeetingMediaPermission(QriibMeetingMediaSource.microphone);
 
   void _publishState({bool? cameraEnabled, bool? microphoneEnabled}) {
     if (_left) return;

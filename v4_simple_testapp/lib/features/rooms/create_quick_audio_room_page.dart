@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:qriib_meet/qriib_meet.dart';
 
 import '../../config.dart';
+import '../meetings/meeting_navigation.dart';
 import '../../ui/endpoint_page.dart';
 import '../../ui/room_form_helpers.dart';
 
@@ -63,13 +64,11 @@ class _CreateQuickAudioRoomPageState extends State<CreateQuickAudioRoomPage> {
       ),
     ),
     onSuccess: (context, response) async {
-      final finalLink = response['final_link'];
-      if (finalLink is! String || finalLink.isEmpty) {
-        throw const QriibMeetException(
-          'The room response has no meeting link.',
-        );
-      }
-      await widget.client.meetings.join(context: context, finalLink: finalLink);
+      await openMeetingFromResponse(
+        context: context,
+        client: widget.client,
+        response: response,
+      );
     },
   );
 

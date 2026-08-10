@@ -10,7 +10,7 @@ import 'package:v4_simple_testapp/features/recordings/get_record_page.dart';
 import 'package:v4_simple_testapp/features/recordings/get_recording_link_page.dart';
 import 'package:v4_simple_testapp/features/recordings/get_records_page.dart';
 
-
+import '../meetings/open_video_meeting_page.dart';
 
 import 'create_invitation_link_page.dart';
 import 'create_quick_audio_room_page.dart';
@@ -46,6 +46,20 @@ class DashboardPage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: [
           const _DashboardHero(),
+          const SizedBox(height: 28),
+          _EndpointSection(
+            title: 'Video meeting',
+            subtitle: 'Open and inspect the embedded Qriib meeting experience.',
+            cards: [
+              _EndpointCardData(
+                title: 'Open video meeting',
+                description:
+                    'Paste a final link to test camera, mic, and participants.',
+                icon: Icons.video_call_rounded,
+                page: OpenVideoMeetingPage(client: client),
+              ),
+            ],
+          ),
           const SizedBox(height: 28),
           _EndpointSection(
             title: 'Create rooms',
@@ -214,7 +228,6 @@ class DashboardPage extends StatelessWidget {
               ),
             ],
           ),
-       
         ],
       ),
     ),

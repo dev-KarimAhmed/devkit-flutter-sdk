@@ -263,15 +263,9 @@ the server response and HTTP status for application-level error handling.
 
 ## Host application permissions
 
-Add these Android permissions to `android/app/src/main/AndroidManifest.xml`:
-
-```xml
-<uses-permission android:name="android.permission.INTERNET" />
-<uses-permission android:name="android.permission.CAMERA" />
-<uses-permission android:name="android.permission.RECORD_AUDIO" />
-```
-
-Add meaningful camera and microphone usage descriptions to the iOS app's
+The package requests camera and microphone access when a meeting opens. Its
+Android plugin declares the required Android permissions automatically. Host
+apps must provide meaningful iOS usage descriptions in
 `ios/Runner/Info.plist`:
 
 ```xml
@@ -279,6 +273,15 @@ Add meaningful camera and microphone usage descriptions to the iOS app's
 <string>Camera access is used for Qriib meetings.</string>
 <key>NSMicrophoneUsageDescription</key>
 <string>Microphone access is used for Qriib meetings.</string>
+```
+
+For CocoaPods-based iOS apps, enable the two permission-handler flags in the
+app's `ios/Podfile` `post_install` block:
+
+```ruby
+config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)']
+config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] << 'PERMISSION_CAMERA=1'
+config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] << 'PERMISSION_MICROPHONE=1'
 ```
 
 The embedded meeting requests media access when the user enters the meeting
