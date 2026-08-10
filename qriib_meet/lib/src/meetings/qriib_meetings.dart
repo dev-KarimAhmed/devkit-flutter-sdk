@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../engine/final_link_parser.dart';
 import '../http/qriib_api_transport.dart';
 import 'qriib_meeting_session.dart';
+import 'qriib_meeting_ui.dart';
 import 'qriib_meeting_view.dart';
 
 /// Entry point for the meeting experience.
@@ -21,6 +22,7 @@ class QriibMeetings {
     String? userName,
     String? userImage,
     String? mediaServerUrl,
+    QriibMeetingUiConfig? ui,
     VoidCallback? onDisconnected,
   }) async {
     var dismissed = false;
@@ -42,6 +44,7 @@ class QriibMeetings {
         builder: (_) => QriibMeetingView(
           session: session,
           roomId: roomId,
+          ui: ui,
           onClosed: dismissMeeting,
         ),
       ),

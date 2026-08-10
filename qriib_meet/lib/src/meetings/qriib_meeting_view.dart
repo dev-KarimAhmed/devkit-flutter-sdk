@@ -3,18 +3,21 @@ import 'package:flutter/material.dart';
 import '../qriibkit/qriibkit_client.dart' as engine;
 import 'qriib_meeting_models.dart';
 import 'qriib_meeting_session.dart';
+import 'qriib_meeting_ui.dart';
 
 /// The embedded Qriib meeting experience.
 class QriibMeetingView extends StatefulWidget {
   const QriibMeetingView({
     required this.session,
     this.roomId,
+    this.ui,
     this.onClosed,
     super.key,
   });
 
   final QriibMeetingSession session;
   final String? roomId;
+  final QriibMeetingUiConfig? ui;
   final VoidCallback? onClosed;
 
   @override
