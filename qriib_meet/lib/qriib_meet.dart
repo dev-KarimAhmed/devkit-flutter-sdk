@@ -7,6 +7,7 @@ export 'src/analytics/qriib_analytics.dart';
 export 'src/meetings/qriib_meet_exception.dart';
 export 'src/meetings/qriib_meeting_models.dart';
 export 'src/meetings/qriib_meeting_session.dart' show QriibMeetingSession;
+export 'src/meetings/qriib_meeting_ui.dart';
 export 'src/meetings/qriib_meeting_view.dart';
 export 'src/meetings/qriib_meetings.dart';
 export 'src/projects/qriib_projects.dart';
