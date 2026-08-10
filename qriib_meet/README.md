@@ -7,15 +7,15 @@ manage Qriib rooms, then open the embedded Qriib meeting experience.
 import 'package:qriib_meet/qriib_meet.dart';
 ```
 
-Do not import the meeting tool, QriibKit, or the previous V.cloud package in
-the application. `qriib_meet` exports the public room models and errors needed
-by the examples below.
+Do not import an additional meeting or media package in the application.
+`qriib_meet` contains its private media engine and exports the public room
+models and errors needed by the examples below.
 
 ## What it provides
 
 - `QriibMeetClient` — API client that can use project and organization credentials.
 - `client.rooms` — create, schedule, start, join, inspect, and end rooms.
-- `client.meetings` — opens the full-screen embedded meeting tool from a
+- `client.meetings` — opens the full-screen embedded Qriib meeting from a
   server-issued `final_link`.
 - `client.analytics`, `client.projects`, and `client.recordings` — management
   and reporting endpoints.
@@ -88,6 +88,7 @@ Future<void> openReturnedMeeting(
   await qriib.meetings.join(
     context: context,
     finalLink: finalLink,
+    roomId: response['room_id'] as String?,
     userName: userName,
   );
 }
@@ -121,7 +122,7 @@ Creating a scheduled room is not the same as starting a meeting:
 ```text
 create scheduled room -> room_id
 start scheduled room -> final_link
-open meeting tool -> meetings.join(finalLink: final_link)
+open Qriib meeting -> meetings.join(finalLink: final_link)
 ```
 
 Create the schedule and store the returned `room_id` in your own backend or
@@ -220,16 +221,23 @@ await qriib.projects.updateProject(
 Future<void> join({
   required BuildContext context,
   required String finalLink,
+  String? roomId,
   String? userName,
   String? userImage,
+  String? mediaServerUrl,
   VoidCallback? onDisconnected,
 })
 ```
 
 The package extracts the required internal credentials from `finalLink`, then
-the embedded tool handles pre-join, camera, microphone, participants, and
-leaving the room. When the user leaves or the room is disconnected, the
-meeting route closes and `onDisconnected` is called.
+the embedded Qriib meeting handles camera, microphone, participants, leaving,
+and ending the room for everyone. Pass the `room_id` from the room response to
+enable the authorized **End for everyone** action. When the user leaves or the
+room is disconnected, the meeting route closes and `onDisconnected` is called.
+
+`mediaServerUrl` is optional and defaults to the Qriib meeting endpoint. Use
+it only for a Qriib-provided staging or self-hosted endpoint; never place media
+secrets in the client application.
 
 Never pass only one decoded token, a room ID, or an invitation URL to
 `meetings.join`: it requires the complete fresh `final_link` returned by the
@@ -273,4 +281,5 @@ Add meaningful camera and microphone usage descriptions to the iOS app's
 <string>Microphone access is used for Qriib meetings.</string>
 ```
 
-The meeting tool requests permissions when the user enters the meeting flow.
+The embedded meeting requests media access when the user enters the meeting
+flow.

@@ -14,7 +14,7 @@ class QriibMeetClient {
   QriibMeetClient._(QriibApiTransport transport)
       : _transport = transport,
         rooms = QriibRooms(transport),
-        meetings = QriibMeetings(),
+        meetings = QriibMeetings(transport),
         analytics = QriibAnalytics(transport),
         projects = QriibProjects(transport),
         recordings = QriibRecordings(transport);

@@ -1,3 +1,7 @@
-## 0.0.1
+## 0.1.0
 
-- Initial room facade and minimal camera, microphone, and participant meeting experience.
+- Replaced the local meeting-tool dependency with the embedded Qriib media
+  engine.
+- Added camera, microphone, participant, leave, and authorized
+  end-for-everyone controls.
+- Made the package self-contained for pub.dev dependency resolution.

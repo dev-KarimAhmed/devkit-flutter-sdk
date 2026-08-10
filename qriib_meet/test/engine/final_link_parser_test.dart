@@ -18,7 +18,7 @@ void main() {
 
     expect(credentials.fullToken, outer);
     expect(credentials.toolToken, 'tool-token');
-    expect(credentials.liveKitToken, 'livekit-token');
+    expect(credentials.mediaToken, 'livekit-token');
     expect(credentials.chatToken, 'chat-token');
   });
 
@@ -29,7 +29,7 @@ void main() {
 
     expect(credentials.fullToken, 'not-a-jwt');
     expect(credentials.toolToken, isEmpty);
-    expect(credentials.liveKitToken, isEmpty);
+    expect(credentials.mediaToken, isEmpty);
     expect(credentials.chatToken, isEmpty);
   });
 }

@@ -7,13 +7,13 @@ class ToolMeetingCredentials {
   const ToolMeetingCredentials({
     required this.fullToken,
     required this.toolToken,
-    required this.liveKitToken,
+    required this.mediaToken,
     required this.chatToken,
   });
 
   final String fullToken;
   final String toolToken;
-  final String liveKitToken;
+  final String mediaToken;
   final String chatToken;
 }
 
@@ -28,14 +28,14 @@ class FinalLinkParser {
       return ToolMeetingCredentials(
         fullToken: fullToken,
         toolToken: payload['tool_token'] as String? ?? '',
-        liveKitToken: payload['livkit_token'] as String? ?? '',
+        mediaToken: payload['livkit_token'] as String? ?? '',
         chatToken: payload['chat_token'] as String? ?? '',
       );
     } catch (_) {
       return ToolMeetingCredentials(
         fullToken: fullToken,
         toolToken: '',
-        liveKitToken: '',
+        mediaToken: '',
         chatToken: '',
       );
     }
