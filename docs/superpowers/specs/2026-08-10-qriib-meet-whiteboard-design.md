@@ -49,16 +49,16 @@ Content-Type: application/json
 ```json
 {
   "room_id": "room-id",
-  "user_id": "participant-id",
   "name": "Participant name",
   "theme": "dark",
   "language": "ar"
 }
 ```
 
-The server derives `can_edit`, moderator privileges, and any room-level board
-locks from its trusted meeting identity and authorization data; the client does
-not submit those as a trusted decision.
+The server derives the participant identity, `can_edit`, moderator privileges,
+and any room-level board locks from its trusted meeting identity and
+authorization data; the client does not submit any of those values as a trusted
+decision.
 
 Success response:
 
