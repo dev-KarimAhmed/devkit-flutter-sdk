@@ -23,6 +23,7 @@ void main() {
     expect(find.text('Tile Ada'), findsOneWidget);
     expect(received.video, isA<Widget>());
     expect(received.placeholder, isA<Widget>());
+    expect(received.hasVideo, isFalse);
     expect(received.participant.name, 'Ada');
   });
 
@@ -60,6 +61,25 @@ void main() {
     expect(find.text('Brand room'), findsOneWidget);
     expect(find.text('Brand controls'), findsOneWidget);
     expect(find.byTooltip('Leave meeting'), findsNothing);
+  });
+
+  testWidgets('default controls use custom icons and tooltips', (tester) async {
+    final session = _FakeMeetingSession();
+
+    await tester.pumpWidget(_app(
+      session,
+      ui: QriibMeetingUiConfig(
+        controlIconBuilder: (_, control, __) => Icon(
+          control == QriibMeetingControl.microphone
+              ? Icons.record_voice_over
+              : Icons.circle,
+        ),
+        controlTooltipBuilder: (control, _) => 'Brand ${control.name}',
+      ),
+    ));
+
+    expect(find.byIcon(Icons.record_voice_over), findsOneWidget);
+    expect(find.byTooltip('Brand microphone'), findsOneWidget);
   });
 
   testWidgets('custom exit builder invokes leave exactly once', (tester) async {

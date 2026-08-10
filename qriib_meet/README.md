@@ -225,6 +225,7 @@ Future<void> join({
   String? userName,
   String? userImage,
   String? mediaServerUrl,
+  QriibMeetingUiConfig? ui,
   VoidCallback? onDisconnected,
 })
 ```
@@ -242,6 +243,66 @@ secrets in the client application.
 Never pass only one decoded token, a room ID, or an invitation URL to
 `meetings.join`: it requires the complete fresh `final_link` returned by the
 server for that participant.
+
+## Customize the meeting UI
+
+Pass `QriibMeetingUiConfig` when opening the meeting to brand individual
+regions or replace them with your own Flutter widgets. The SDK still owns
+connection state, media permissions, camera/microphone actions, participant
+state, leaving, ending the room, and route cleanup.
+
+```dart
+await qriib.meetings.join(
+  context: context,
+  finalLink: finalLink,
+  roomId: roomId,
+  ui: QriibMeetingUiConfig(
+    backgroundColor: const Color(0xff0B1020),
+    accentColor: const Color(0xff7C5CFC),
+    appBarBuilder: (_, chrome) => AppBar(
+      title: Text('Team room · ${chrome.participantCount} online'),
+    ),
+    participantTileBuilder: (_, tile) => Stack(
+      fit: StackFit.expand,
+      children: [
+        if (tile.hasVideo) tile.video else tile.placeholder,
+        Positioned(
+          left: 12,
+          bottom: 12,
+          child: Text(tile.participant.name),
+        ),
+      ],
+    ),
+    controlsBuilder: (_, controls) => Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        IconButton(
+          tooltip: 'Mute',
+          icon: const Icon(Icons.mic_off),
+          onPressed: () => controls.actions.setMicrophoneEnabled(false),
+        ),
+        FilledButton.icon(
+          icon: const Icon(Icons.call_end),
+          label: const Text('Leave'),
+          onPressed: controls.actions.requestLeave,
+        ),
+      ],
+    ),
+  ),
+);
+```
+
+Available widget slots are `appBarBuilder`, `participantTileBuilder`,
+`controlsBuilder`, `participantsSheetBuilder`, `leaveDialogBuilder`,
+`loadingBuilder`, `errorBuilder`, and `emptyVideoBuilder`. For lighter
+customization, use `backgroundColor`, `surfaceColor`, `accentColor`,
+`dangerColor`, `textStyle`, `controlIconBuilder`, and
+`controlTooltipBuilder`.
+
+Always invoke microphone, camera, participants, leave, and end-for-all through
+`QriibMeetingActions` from the builder context. The contexts intentionally do
+not expose media-engine types, room objects, credentials, or direct navigator
+cleanup controls.
 
 ## Errors
 

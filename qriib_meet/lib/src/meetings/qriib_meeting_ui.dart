@@ -145,12 +145,14 @@ class QriibParticipantTileContext {
   const QriibParticipantTileContext({
     required this.participant,
     required this.isLocal,
+    required this.hasVideo,
     required this.video,
     required this.placeholder,
   });
 
   final QriibMeetingParticipant participant;
   final bool isLocal;
+  final bool hasVideo;
 
   /// A ready-to-place Qriib widget that renders video when one is available.
   final Widget video;

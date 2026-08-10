@@ -24,6 +24,7 @@ void main() {
     expect(publicLibrary, isNot(contains('meet_tool')));
     expect(publicLibrary.toLowerCase(), isNot(contains('qriibkit')));
     expect(publicLibrary.toLowerCase(), isNot(contains('livekit')));
+    expect(publicLibrary.toLowerCase(), isNot(contains('webrtc')));
   });
 
   test('production sources do not import the retired meeting tool', () {

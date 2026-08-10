@@ -36,6 +36,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
 
   Color get _backgroundColor => _ui.backgroundColor ?? const Color(0xff101216);
   Color get _surfaceColor => _ui.surfaceColor ?? const Color(0xff21242a);
+  Color? get _accentColor => _ui.accentColor;
   Color get _dangerColor => _ui.dangerColor ?? Colors.red;
 
   Future<void> _leave({bool endForAll = false}) async {
@@ -234,6 +235,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
     final tile = QriibParticipantTileContext(
       participant: participant,
       isLocal: isLocal,
+      hasVideo: video != null,
       video: video ?? const SizedBox.shrink(),
       placeholder: placeholder,
     );
@@ -310,6 +312,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
             state: state,
             onPressed: () => _setMicrophoneEnabled(!state.isMicrophoneEnabled),
             icon: state.isMicrophoneEnabled ? Icons.mic : Icons.mic_off,
+            backgroundColor: _accentColor,
             defaultTooltip: state.isMicrophoneEnabled
                 ? 'Mute microphone'
                 : 'Unmute microphone',
@@ -319,6 +322,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
             state: state,
             onPressed: () => _setCameraEnabled(!state.isCameraEnabled),
             icon: state.isCameraEnabled ? Icons.videocam : Icons.videocam_off,
+            backgroundColor: _accentColor,
             defaultTooltip:
                 state.isCameraEnabled ? 'Turn camera off' : 'Turn camera on',
           ),
