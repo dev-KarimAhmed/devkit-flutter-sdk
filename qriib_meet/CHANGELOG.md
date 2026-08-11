@@ -1,7 +1,7 @@
-## 0.1.0
+## 1.0.0
 
-- Replaced the local meeting-tool dependency with the embedded Qriib media
-  engine.
-- Added camera, microphone, participant, leave, and authorized
+- First stable hosted release of the Qriib Flutter SDK.
+- Provides signed room-management APIs and an embedded Android/iOS meeting
+  experience.
+- Includes camera, microphone, participant, leave, and authorized
   end-for-everyone controls.
-- Made the package self-contained for pub.dev dependency resolution.
