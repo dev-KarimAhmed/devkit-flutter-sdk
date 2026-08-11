@@ -11,6 +11,7 @@ import 'package:v4_simple_testapp/features/recordings/get_recording_link_page.da
 import 'package:v4_simple_testapp/features/recordings/get_records_page.dart';
 
 import '../meetings/open_video_meeting_page.dart';
+import '../meetings/customized_video_meeting_page.dart';
 
 import 'create_invitation_link_page.dart';
 import 'create_quick_audio_room_page.dart';
@@ -57,6 +58,13 @@ class DashboardPage extends StatelessWidget {
                     'Paste a final link to test camera, mic, and participants.',
                 icon: Icons.video_call_rounded,
                 page: OpenVideoMeetingPage(client: client),
+              ),
+              _EndpointCardData(
+                title: 'Customized video meeting',
+                description:
+                    'Open a meeting with Qriib colors and custom UI slots.',
+                icon: Icons.tune_rounded,
+                page: CustomizedVideoMeetingPage(client: client),
               ),
             ],
           ),
