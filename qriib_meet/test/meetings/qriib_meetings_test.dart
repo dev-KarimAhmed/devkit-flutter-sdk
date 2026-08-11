@@ -3,17 +3,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qriib_meet/qriib_meet.dart';
 
 void main() {
-  test('join no longer accepts the retired meeting configuration', () {
-    _acceptToolBackedJoin(QriibMeetings().join);
+  test('join accepts an optional meeting UI configuration', () {
+    _acceptCustomizableJoin(QriibMeetings().join);
   });
 }
 
-void _acceptToolBackedJoin(
+void _acceptCustomizableJoin(
   Future<void> Function({
     required BuildContext context,
     required String finalLink,
+    String? roomId,
     String? userName,
     String? userImage,
+    String? mediaServerUrl,
+    QriibMeetingUiConfig? ui,
     VoidCallback? onDisconnected,
   }) join,
 ) {}
