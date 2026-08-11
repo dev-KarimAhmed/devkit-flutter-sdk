@@ -374,6 +374,78 @@ experience unchanged. Customization is Flutter-widget based: your application
 controls the appearance, while the SDK retains ownership of media permission,
 connection, session cleanup, and route cleanup.
 
+### Recommended: data-only style overrides
+
+Use `style` when you want to keep Qriib's meeting behavior and layout but
+change its branding. It is the simplest way to customize the screen shown in
+the meeting: no private media types, tokens, or session objects are exposed.
+
+```dart
+final ui = QriibMeetingUiConfig(
+  style: QriibMeetingStyle(
+    backgroundColor: const Color(0xff0B1020),
+    surfaceColor: const Color(0xff16213A),
+    accentColor: const Color(0xff6750A4),
+    dangerColor: const Color(0xffD92D20),
+    appBar: const QriibMeetingAppBarStyle(
+      title: 'Support room',
+      backIcon: Icons.close_rounded,
+      backTooltip: 'Leave support room',
+    ),
+    controls: QriibMeetingControlsStyle(
+      microphone: QriibMeetingControlStyle(
+        enabledIcon: Icons.mic_none_rounded,
+        disabledIcon: Icons.mic_off_rounded,
+        buttonStyle: IconButton.styleFrom(
+          shape: const StadiumBorder(),
+        ),
+      ),
+      camera: const QriibMeetingControlStyle(
+        enabledIcon: Icons.videocam_outlined,
+        disabledIcon: Icons.videocam_off_outlined,
+      ),
+      leave: const QriibMeetingControlStyle(
+        enabledIcon: Icons.phone_disabled_outlined,
+      ),
+    ),
+    participantTile: const QriibMeetingParticipantTileStyle(
+      borderRadius: BorderRadius.all(Radius.circular(28)),
+      border: BorderSide(color: Color(0xff6750A4)),
+    ),
+    participantsPanel: const QriibMeetingSurfaceStyle(
+      backgroundColor: Color(0xff16213A),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    leaveDialog: const QriibMeetingSurfaceStyle(
+      backgroundColor: Color(0xff16213A),
+      borderRadius: BorderRadius.all(Radius.circular(24)),
+    ),
+  ),
+);
+
+await qriib.meetings.join(
+  context: context,
+  finalLink: finalLink,
+  roomId: roomId,
+  ui: ui,
+);
+```
+
+`QriibMeetingAppBarStyle` controls the title, colors, back icon/tooltip, and
+whether the back button is shown. The SDK still routes that button through its
+safe leave confirmation flow. `QriibMeetingControlsStyle` contains separate
+styles for microphone, camera, participants, and leave; each can set icons,
+colors, tooltips, icon size, and a standard Flutter `ButtonStyle`.
+
+`QriibMeetingParticipantTileStyle` controls the default tile only. It can set
+the background, border, radius, participant-name styling/padding, and no-video
+visuals. `QriibMeetingSurfaceStyle` styles the default participants sheet,
+leave dialog, and meeting feedback surface.
+
+If both a `style` value and an older top-level value such as `accentColor` are
+provided, `style` wins. If a matching builder is supplied, the builder replaces
+that styled default region completely.
+
 ```dart
 await qriib.meetings.join(
   context: context,
@@ -627,7 +699,10 @@ open a meeting but may have no available local capture device.
 ## Test application and verification
 
 This repository includes `v4_simple_testapp`, a manual API playground with
-separate endpoint pages and an **Open video meeting** flow.
+separate endpoint pages, an **Open video meeting** flow, and a **Customized
+video meeting** page. The latter is a runnable reference for
+`QriibMeetingUiConfig`, including style overrides and optional advanced
+builders.
 
 ```bash
 cd v4_simple_testapp
