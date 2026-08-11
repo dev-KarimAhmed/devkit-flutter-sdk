@@ -26,6 +26,40 @@ void main() {
     expect(find.byTooltip('Leave meeting'), findsOneWidget);
   });
 
+  testWidgets('leaving a meeting returns to the caller route', (tester) async {
+    final session = _FakeMeetingSession();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (callerContext) => FilledButton(
+            onPressed: () => Navigator.of(callerContext).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => QriibMeetingView(
+                  session: session,
+                  roomId: 'room-1',
+                  onClosed: () => Navigator.of(callerContext).pop(),
+                ),
+              ),
+            ),
+            child: const Text('Open meeting'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open meeting'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Leave meeting'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Leave meeting'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open meeting'), findsOneWidget);
+    expect(find.byType(QriibMeetingView), findsNothing);
+    expect(session.leaveCalls, 1);
+  });
+
   testWidgets('custom tile receives only Qriib widgets and participant data',
       (tester) async {
     late QriibParticipantTileContext received;

@@ -38,6 +38,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
 
   late final QriibMeetingActions _actions = _QriibMeetingViewActions(this);
   var _closed = false;
+  var _canPop = false;
   QriibMeetException? _uiError;
 
   QriibMeetingUiConfig get _ui => widget.ui ?? const QriibMeetingUiConfig();
@@ -63,12 +64,17 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
         await widget.session.leave();
       }
       if (!mounted) return;
-      widget.onClosed?.call();
+      setState(() => _canPop = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onClosed?.call();
+      });
     } on QriibMeetException catch (error) {
       _closed = false;
+      _canPop = false;
       _setUiError(error);
     } catch (_) {
       _closed = false;
+      _canPop = false;
       _setUiError(const QriibSessionException('Unable to leave the meeting.'));
     }
   }
@@ -97,6 +103,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
   }
 
   Future<void> _confirmLeave() async {
+    if (_closed) return;
     final exit = QriibMeetingExitContext(
       canEndForAll: widget.roomId != null,
       actions: _actions,
@@ -670,8 +677,13 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (_, __) => _confirmLeave(),
+        canPop: _canPop,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop || _closed) return;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && !_closed) _confirmLeave();
+          });
+        },
         child: StreamBuilder<QriibMeetingState>(
           stream: widget.session.states,
           initialData: widget.session.state,
