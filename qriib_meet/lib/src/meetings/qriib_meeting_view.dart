@@ -118,6 +118,13 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
       showDialog<QriibMeetingExitIntent>(
         context: context,
         builder: (context) => AlertDialog(
+          backgroundColor: _style?.leaveDialog?.backgroundColor,
+          shape: _style?.leaveDialog?.borderRadius == null
+              ? null
+              : RoundedRectangleBorder(
+                  borderRadius: _style!.leaveDialog!.borderRadius!,
+                  side: _style!.leaveDialog!.border ?? BorderSide.none,
+                ),
           title: const Text('Leave meeting?'),
           content: const Text('Your camera and microphone will disconnect.'),
           actions: [
@@ -159,10 +166,24 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
             return _buildInlineError('Unable to render participants.');
           }
         }
-        return ListView(
-          children: state.participants
-              .map((participant) => ListTile(title: Text(participant.name)))
-              .toList(),
+        final panel = _style?.participantsPanel;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: panel?.backgroundColor,
+            border: panel?.border == null
+                ? null
+                : Border.fromBorderSide(panel!.border!),
+            borderRadius: panel?.borderRadius,
+          ),
+          child: ListView(
+            children: state.participants
+                .map((participant) => ListTile(
+                    title: Text(participant.name,
+                        style: panel?.foregroundColor == null
+                            ? null
+                            : TextStyle(color: panel!.foregroundColor))))
+                .toList(),
+          ),
         );
       },
     );
@@ -437,7 +458,11 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(error.message, style: const TextStyle(color: Colors.white)),
+            Icon(Icons.error_outline, color: _style?.feedback?.foregroundColor),
+            const SizedBox(height: 8),
+            Text(error.message,
+                style: TextStyle(
+                    color: _style?.feedback?.foregroundColor ?? Colors.white)),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: details.retry,
