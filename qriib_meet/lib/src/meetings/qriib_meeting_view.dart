@@ -30,6 +30,12 @@ class QriibMeetingView extends StatefulWidget {
 }
 
 class _QriibMeetingViewState extends State<QriibMeetingView> {
+  static const _qriibPurple = Color(0xff8b5cf6);
+  static const _defaultBackground = Color(0xff0b0d12);
+  static const _defaultSurface = Color(0xff1a1d25);
+  static const _inactiveControl = Color(0xff343842);
+  static const _controlDimension = 56.0;
+
   late final QriibMeetingActions _actions = _QriibMeetingViewActions(this);
   var _closed = false;
   QriibMeetException? _uiError;
@@ -38,12 +44,13 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
 
   QriibMeetingStyle? get _style => _ui.style;
   Color get _backgroundColor =>
-      _style?.backgroundColor ?? _ui.backgroundColor ?? const Color(0xff101216);
+      _style?.backgroundColor ?? _ui.backgroundColor ?? _defaultBackground;
   Color get _surfaceColor =>
-      _style?.surfaceColor ?? _ui.surfaceColor ?? const Color(0xff21242a);
-  Color? get _accentColor => _style?.accentColor ?? _ui.accentColor;
+      _style?.surfaceColor ?? _ui.surfaceColor ?? _defaultSurface;
+  Color get _accentColor =>
+      _style?.accentColor ?? _ui.accentColor ?? _qriibPurple;
   Color get _dangerColor =>
-      _style?.dangerColor ?? _ui.dangerColor ?? Colors.red;
+      _style?.dangerColor ?? _ui.dangerColor ?? const Color(0xffef4444);
   TextStyle? get _textStyle => _style?.textStyle ?? _ui.textStyle;
 
   Future<void> _leave({bool endForAll = false}) async {
@@ -120,18 +127,26 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
       showDialog<QriibMeetingExitIntent>(
         context: context,
         builder: (context) => AlertDialog(
-          backgroundColor: _style?.leaveDialog?.backgroundColor,
+          backgroundColor:
+              _style?.leaveDialog?.backgroundColor ?? _surfaceColor,
           shape: _style?.leaveDialog?.borderRadius == null
-              ? null
+              ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))
               : RoundedRectangleBorder(
                   borderRadius: _style!.leaveDialog!.borderRadius!,
                   side: _style!.leaveDialog!.border ?? BorderSide.none,
                 ),
-          title: const Text('Leave meeting?'),
-          content: const Text('Your camera and microphone will disconnect.'),
+          title: const Text(
+            'Leave meeting?',
+            style: TextStyle(color: Colors.white),
+          ),
+          content: const Text(
+            'Your camera and microphone will disconnect.',
+            style: TextStyle(color: Color(0xffc7cad4)),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
               child: const Text('Cancel'),
             ),
             if (widget.roomId != null)
@@ -140,11 +155,13 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
                   context,
                   QriibMeetingExitIntent.endForAll,
                 ),
+                style: TextButton.styleFrom(foregroundColor: _dangerColor),
                 child: const Text('End for everyone'),
               ),
             FilledButton(
               onPressed: () =>
                   Navigator.pop(context, QriibMeetingExitIntent.leave),
+              style: FilledButton.styleFrom(backgroundColor: _accentColor),
               child: const Text('Leave meeting'),
             ),
           ],
@@ -155,6 +172,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
     final state = widget.session.state;
     showModalBottomSheet<void>(
       context: context,
+      backgroundColor: Colors.transparent,
       builder: (context) {
         final details = QriibMeetingParticipantsContext(
           participants: state.participants,
@@ -171,20 +189,58 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
         final panel = _style?.participantsPanel;
         return DecoratedBox(
           decoration: BoxDecoration(
-            color: panel?.backgroundColor,
+            color: panel?.backgroundColor ?? _surfaceColor,
             border: panel?.border == null
                 ? null
                 : Border.fromBorderSide(panel!.border!),
-            borderRadius: panel?.borderRadius,
+            borderRadius: panel?.borderRadius ??
+                const BorderRadius.vertical(top: Radius.circular(28)),
           ),
-          child: ListView(
-            children: state.participants
-                .map((participant) => ListTile(
-                    title: Text(participant.name,
-                        style: panel?.foregroundColor == null
-                            ? null
-                            : TextStyle(color: panel!.foregroundColor))))
-                .toList(),
+          child: SafeArea(
+            top: false,
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              children: [
+                Center(
+                  child: Container(
+                    height: 4,
+                    width: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xff707582),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Participants (${state.participants.length})',
+                  style: TextStyle(
+                    color: panel?.foregroundColor ?? Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ...state.participants.map(
+                  (participant) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor: _qriibPurple.withValues(alpha: 0.24),
+                      foregroundColor: Colors.white,
+                      child: Text(_participantInitial(participant)),
+                    ),
+                    title: Text(
+                      _participantName(participant),
+                      style: TextStyle(
+                        color: panel?.foregroundColor ?? Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -197,19 +253,29 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
         appStyle?.title ??
         '${state.participants.length} participant${state.participants.length == 1 ? '' : 's'}';
     final defaultAppBar = AppBar(
+      elevation: 0,
       backgroundColor: appStyle?.backgroundColor ?? Colors.transparent,
       foregroundColor: appStyle?.foregroundColor ?? Colors.white,
-      automaticallyImplyLeading:
-          appStyle == null || appStyle.showBackButton != false,
-      leading: appStyle == null || appStyle.showBackButton == false
+      automaticallyImplyLeading: false,
+      leading: appStyle?.showBackButton == false
           ? null
-          : IconButton(
-              tooltip: appStyle.backTooltip ?? 'Leave meeting',
-              color: appStyle.backIconColor,
+          : IconButton.filledTonal(
+              tooltip: appStyle?.backTooltip ?? 'Back',
+              color: appStyle?.backIconColor,
               onPressed: _confirmLeave,
-              icon: Icon(appStyle.backIcon ?? Icons.arrow_back),
+              icon: Icon(appStyle?.backIcon ?? Icons.arrow_back_rounded),
             ),
-      title: Text(title, style: appStyle?.titleTextStyle),
+      title: Text(
+        title,
+        style: appStyle?.titleTextStyle ??
+            const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      actions: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 16),
+          child: _buildConnectionBadge(state.connection),
+        ),
+      ],
     );
     final custom = _ui.appBarBuilder;
     if (custom == null) return defaultAppBar;
@@ -250,12 +316,12 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
       }
     }
     return GridView.builder(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 360,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 0.78,
+        maxCrossAxisExtent: 420,
+        mainAxisSpacing: 16,
+        crossAxisSpacing: 16,
+        childAspectRatio: 0.74,
       ),
       itemCount: state.participants.length,
       itemBuilder: (context, index) => _buildParticipantTile(
@@ -308,11 +374,33 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
 
   Widget _buildDefaultPlaceholder(QriibMeetingParticipant participant) =>
       Center(
-        child: CircleAvatar(
-          radius: 42,
-          child: Text(
-            participant.name.isEmpty ? '?' : participant.name[0].toUpperCase(),
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 42,
+              backgroundColor: _qriibPurple.withValues(alpha: 0.28),
+              foregroundColor: Colors.white,
+              child: Text(
+                _participantInitial(participant),
+                style:
+                    const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Icon(
+              _style?.participantTile?.noVideoIcon ??
+                  Icons.videocam_off_rounded,
+              color: _style?.participantTile?.noVideoIconColor ??
+                  const Color(0xffc7cad4),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Camera off',
+              style: TextStyle(
+                  color: Color(0xffc7cad4), fontWeight: FontWeight.w600),
+            ),
+          ],
         ),
       );
 
@@ -357,6 +445,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
                 state.isMicrophoneEnabled,
                 state.isMicrophoneEnabled ? Icons.mic : Icons.mic_off),
             backgroundColor: _accentColor,
+            isEnabled: state.isMicrophoneEnabled,
             defaultTooltip: state.isMicrophoneEnabled
                 ? 'Mute microphone'
                 : 'Unmute microphone',
@@ -369,6 +458,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
               icon: _iconFor(QriibMeetingControl.camera, state.isCameraEnabled,
                   state.isCameraEnabled ? Icons.videocam : Icons.videocam_off),
               backgroundColor: _accentColor,
+              isEnabled: state.isCameraEnabled,
               defaultTooltip:
                   state.isCameraEnabled ? 'Turn camera off' : 'Turn camera on',
             ),
@@ -378,8 +468,8 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
             onPressed: _showParticipants,
             icon: _iconFor(
                 QriibMeetingControl.participants, true, Icons.people_outline),
+            backgroundColor: _inactiveControl,
             defaultTooltip: 'Participants',
-            tonal: true,
           ),
           _controlButton(
             control: QriibMeetingControl.leave,
@@ -399,7 +489,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
     required IconData icon,
     required String defaultTooltip,
     Color? backgroundColor,
-    bool tonal = false,
+    bool isEnabled = true,
   }) {
     final style = _controlStyle(control);
     final iconBuilder = _ui.controlIconBuilder;
@@ -419,24 +509,24 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
     } catch (_) {
       tooltip = defaultTooltip;
     }
+    final resolvedBackgroundColor = style?.backgroundColor ??
+        (!isEnabled
+            ? style?.inactiveBackgroundColor ?? _inactiveControl
+            : backgroundColor ?? _accentColor);
     final buttonStyle = style?.buttonStyle ??
-        (backgroundColor == null
-            ? null
-            : IconButton.styleFrom(
-                backgroundColor: style?.backgroundColor ?? backgroundColor,
-                foregroundColor: style?.foregroundColor));
-    return tonal
-        ? IconButton.filledTonal(
-            tooltip: tooltip,
-            onPressed: onPressed,
-            icon: iconWidget,
-          )
-        : IconButton.filled(
-            tooltip: tooltip,
-            style: buttonStyle,
-            onPressed: onPressed,
-            icon: iconWidget,
-          );
+        IconButton.styleFrom(
+          minimumSize: const Size.square(_controlDimension),
+          maximumSize: const Size.square(_controlDimension),
+          backgroundColor: resolvedBackgroundColor,
+          foregroundColor: style?.foregroundColor ?? Colors.white,
+          padding: const EdgeInsets.all(14),
+        );
+    return IconButton.filled(
+      tooltip: tooltip,
+      style: buttonStyle,
+      onPressed: onPressed,
+      icon: iconWidget,
+    );
   }
 
   Widget _buildError(QriibMeetException error) {
@@ -456,19 +546,38 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
       }
     }
     return Center(
-      child: Padding(
+      child: Container(
+        margin: const EdgeInsets.all(24),
         padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: _style?.feedback?.backgroundColor ?? _surfaceColor,
+          borderRadius:
+              _style?.feedback?.borderRadius ?? BorderRadius.circular(28),
+          border: _style?.feedback?.border == null
+              ? Border.all(color: const Color(0xff343842))
+              : Border.fromBorderSide(_style!.feedback!.border!),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline, color: _style?.feedback?.foregroundColor),
-            const SizedBox(height: 8),
-            Text(error.message,
-                style: TextStyle(
-                    color: _style?.feedback?.foregroundColor ?? Colors.white)),
+            Icon(
+              Icons.error_outline_rounded,
+              color:
+                  _style?.feedback?.foregroundColor ?? const Color(0xfffda4af),
+              size: 32,
+            ),
             const SizedBox(height: 12),
+            Text(
+              error.message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _style?.feedback?.foregroundColor ?? Colors.white,
+              ),
+            ),
+            const SizedBox(height: 16),
             FilledButton(
               onPressed: details.retry,
+              style: FilledButton.styleFrom(backgroundColor: _accentColor),
               child: const Text('Dismiss'),
             ),
           ],
@@ -478,11 +587,71 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
   }
 
   Widget _buildInlineError(String message) => Center(
-        child: Padding(
+        child: Container(
+          margin: const EdgeInsets.all(16),
           padding: const EdgeInsets.all(16),
-          child: Text(message, style: const TextStyle(color: Colors.white)),
+          decoration: BoxDecoration(
+            color: _surfaceColor,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xff343842)),
+          ),
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white),
+          ),
         ),
       );
+
+  Widget _buildConnectionBadge(QriibMeetingConnection connection) {
+    final (label, color) = switch (connection) {
+      QriibMeetingConnection.connected => (
+          'Connected',
+          const Color(0xff34d399)
+        ),
+      QriibMeetingConnection.connecting => (
+          'Connecting',
+          const Color(0xfffbbf24)
+        ),
+      QriibMeetingConnection.disconnected => (
+          'Offline',
+          const Color(0xfff87171)
+        ),
+    };
+    return Semantics(
+      label: 'Meeting connection: $label',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: color.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 7,
+              width: 7,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                  color: color, fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _participantName(QriibMeetingParticipant participant) =>
+      participant.name.trim().isEmpty ? 'Guest' : participant.name.trim();
+
+  String _participantInitial(QriibMeetingParticipant participant) =>
+      _participantName(participant)[0].toUpperCase();
 
   QriibMeetingControlStyle? _controlStyle(QriibMeetingControl control) =>
       switch (control) {
@@ -513,10 +682,15 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
               appBar: _buildAppBar(state),
               body: _buildBody(state),
               bottomNavigationBar: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: _buildControls(state),
-                ),
+                minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: _ui.controlsBuilder == null
+                    ? _DefaultControlsDock(
+                        surfaceColor: _surfaceColor,
+                        padding: _style?.controls?.padding ??
+                            const EdgeInsets.all(8),
+                        child: _buildControls(state),
+                      )
+                    : _buildControls(state),
               ),
             );
           },
@@ -547,6 +721,35 @@ class _QriibMeetingViewActions implements QriibMeetingActions {
   void showParticipants() => _view._showParticipants();
 }
 
+class _DefaultControlsDock extends StatelessWidget {
+  const _DefaultControlsDock({
+    required this.surfaceColor,
+    required this.padding,
+    required this.child,
+  });
+
+  final Color surfaceColor;
+  final EdgeInsets padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: surfaceColor,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: const Color(0xff343842)),
+          boxShadow: const [
+            BoxShadow(
+                color: Colors.black38, blurRadius: 24, offset: Offset(0, 10)),
+          ],
+        ),
+        child: Padding(
+          padding: padding,
+          child: child,
+        ),
+      );
+}
+
 class _DefaultParticipantTile extends StatelessWidget {
   const _DefaultParticipantTile({
     required this.participant,
@@ -566,24 +769,52 @@ class _DefaultParticipantTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: style?.borderRadius ?? BorderRadius.circular(20),
+        borderRadius: style?.borderRadius ?? BorderRadius.circular(28),
         child: DecoratedBox(
           decoration: BoxDecoration(
-              color: surfaceColor,
-              border: style?.border == null
-                  ? null
-                  : Border.fromBorderSide(style!.border!)),
+            color: surfaceColor,
+            border: style?.border == null
+                ? Border.all(color: const Color(0xff343842))
+                : Border.fromBorderSide(style!.border!),
+          ),
           child: Stack(
             fit: StackFit.expand,
             children: [
               video ?? placeholder,
+              if (video != null)
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.transparent, Color(0x99000000)],
+                      stops: [0.55, 1],
+                    ),
+                  ),
+                ),
               Align(
                 alignment: Alignment.bottomLeft,
                 child: Padding(
-                  padding: style?.namePadding ?? const EdgeInsets.all(12),
-                  child: Text(
-                    participant.name,
-                    style: textStyle ?? const TextStyle(color: Colors.white),
+                  padding: style?.namePadding ?? const EdgeInsets.all(14),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xb3000000),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      child: Text(
+                        participant.name.trim().isEmpty
+                            ? 'Guest'
+                            : participant.name,
+                        style: textStyle ??
+                            const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
                   ),
                 ),
               ),
