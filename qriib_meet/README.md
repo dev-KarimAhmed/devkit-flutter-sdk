@@ -30,7 +30,7 @@ After the hosted package release, add the package to your Flutter app:
 dependencies:
   flutter:
     sdk: flutter
-  qriib_meet: ^0.1.0
+  qriib_meet: ^1.0.0
 ```
 
 Then fetch dependencies:
