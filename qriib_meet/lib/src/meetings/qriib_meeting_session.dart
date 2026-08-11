@@ -21,7 +21,7 @@ abstract class QriibMeetingSession {
 }
 
 class _QriibKitMeetingSession implements QriibMeetingSession {
-  _QriibKitMeetingSession._(this._room, this._transport)
+  _QriibKitMeetingSession._(this._room, this._transport, this.audioOnly)
       : _state = const QriibMeetingState(
           connection: QriibMeetingConnection.connecting,
           isCameraEnabled: false,
@@ -31,6 +31,7 @@ class _QriibKitMeetingSession implements QriibMeetingSession {
 
   final engine.Room _room;
   final QriibApiTransport? _transport;
+  final bool audioOnly;
   final StreamController<QriibMeetingState> _states =
       StreamController<QriibMeetingState>.broadcast();
   late QriibMeetingState _state;
@@ -40,6 +41,7 @@ class _QriibKitMeetingSession implements QriibMeetingSession {
     required String mediaToken,
     required String serverUrl,
     required QriibApiTransport? transport,
+    bool audioOnly = false,
   }) async {
     if (mediaToken.trim().isEmpty) {
       throw const QriibSessionException(
@@ -48,7 +50,9 @@ class _QriibKitMeetingSession implements QriibMeetingSession {
     }
     engine.Room? room;
     try {
-      final mediaAccess = await requestQriibMeetingMediaAccess();
+      final mediaAccess = await requestQriibMeetingMediaAccess(
+        requestCamera: !audioOnly,
+      );
       await engine.QriibKitClient.initialize();
       room = engine.Room(
         roomOptions: const engine.RoomOptions(
@@ -58,7 +62,7 @@ class _QriibKitMeetingSession implements QriibMeetingSession {
           ),
         ),
       );
-      final session = _QriibKitMeetingSession._(room, transport);
+      final session = _QriibKitMeetingSession._(room, transport, audioOnly);
       room.addListener(session._publishState);
       await room.connect(serverUrl, mediaToken);
       await session._enableInitialMedia(mediaAccess);
@@ -83,6 +87,11 @@ class _QriibKitMeetingSession implements QriibMeetingSession {
 
   @override
   Future<void> setCameraEnabled(bool enabled) async {
+    if (audioOnly) {
+      throw const QriibSessionException(
+        'Camera is unavailable in an audio-only room.',
+      );
+    }
     if (enabled && !await _cameraPermissionGranted()) {
       throw const QriibSessionException(
         'Camera permission is required to turn on the camera.',
@@ -227,9 +236,11 @@ Future<QriibMeetingSession> createQriibMeetingSession({
   required String mediaToken,
   required String serverUrl,
   required QriibApiTransport? transport,
+  bool audioOnly = false,
 }) =>
     _QriibKitMeetingSession.connect(
       mediaToken: mediaToken,
       serverUrl: serverUrl,
       transport: transport,
+      audioOnly: audioOnly,
     );

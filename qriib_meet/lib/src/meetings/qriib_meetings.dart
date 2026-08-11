@@ -22,6 +22,7 @@ class QriibMeetings {
     String? userName,
     String? userImage,
     String? mediaServerUrl,
+    bool audioOnly = false,
     QriibMeetingUiConfig? ui,
     VoidCallback? onDisconnected,
   }) async {
@@ -37,6 +38,7 @@ class QriibMeetings {
       mediaToken: credentials.mediaToken,
       serverUrl: mediaServerUrl ?? qriibDefaultMediaServerUrl,
       transport: _transport,
+      audioOnly: audioOnly,
     );
     if (!context.mounted) return;
     await Navigator.of(context).push<void>(
@@ -45,6 +47,7 @@ class QriibMeetings {
           session: session,
           roomId: roomId,
           ui: ui,
+          audioOnly: audioOnly,
           onClosed: dismissMeeting,
         ),
       ),

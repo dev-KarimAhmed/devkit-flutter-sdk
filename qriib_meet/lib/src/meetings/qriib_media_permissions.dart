@@ -24,12 +24,14 @@ class QriibMeetingMediaAccess {
 /// track. The room can still be joined when either permission is declined.
 Future<QriibMeetingMediaAccess> requestQriibMeetingMediaAccess({
   QriibMediaPermissionRequester? requester,
+  bool requestCamera = true,
 }) async {
   return QriibMeetingMediaAccess(
-    cameraGranted: await requestQriibMeetingMediaPermission(
-      QriibMeetingMediaSource.camera,
-      requester: requester,
-    ),
+    cameraGranted: requestCamera &&
+        await requestQriibMeetingMediaPermission(
+          QriibMeetingMediaSource.camera,
+          requester: requester,
+        ),
     microphoneGranted: await requestQriibMeetingMediaPermission(
       QriibMeetingMediaSource.microphone,
       requester: requester,

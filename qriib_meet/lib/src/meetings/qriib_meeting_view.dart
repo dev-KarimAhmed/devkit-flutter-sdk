@@ -12,6 +12,7 @@ class QriibMeetingView extends StatefulWidget {
     required this.session,
     this.roomId,
     this.ui,
+    this.audioOnly = false,
     this.onClosed,
     super.key,
   });
@@ -21,6 +22,7 @@ class QriibMeetingView extends StatefulWidget {
 
   /// Optional visual configuration for the embedded meeting experience.
   final QriibMeetingUiConfig? ui;
+  final bool audioOnly;
   final VoidCallback? onClosed;
 
   @override
@@ -359,16 +361,17 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
                 ? 'Mute microphone'
                 : 'Unmute microphone',
           ),
-          _controlButton(
-            control: QriibMeetingControl.camera,
-            state: state,
-            onPressed: () => _setCameraEnabled(!state.isCameraEnabled),
-            icon: _iconFor(QriibMeetingControl.camera, state.isCameraEnabled,
-                state.isCameraEnabled ? Icons.videocam : Icons.videocam_off),
-            backgroundColor: _accentColor,
-            defaultTooltip:
-                state.isCameraEnabled ? 'Turn camera off' : 'Turn camera on',
-          ),
+          if (!widget.audioOnly)
+            _controlButton(
+              control: QriibMeetingControl.camera,
+              state: state,
+              onPressed: () => _setCameraEnabled(!state.isCameraEnabled),
+              icon: _iconFor(QriibMeetingControl.camera, state.isCameraEnabled,
+                  state.isCameraEnabled ? Icons.videocam : Icons.videocam_off),
+              backgroundColor: _accentColor,
+              defaultTooltip:
+                  state.isCameraEnabled ? 'Turn camera off' : 'Turn camera on',
+            ),
           _controlButton(
             control: QriibMeetingControl.participants,
             state: state,

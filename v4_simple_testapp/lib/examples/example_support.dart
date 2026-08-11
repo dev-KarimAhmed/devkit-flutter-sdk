@@ -88,6 +88,7 @@ Future<void> openMeetingFromResponse({
   required Map<String, dynamic> response,
   String? fallbackRoomId,
   String userName = 'Karim',
+  bool audioOnly = false,
 }) async {
   final payload = response['data'] is Map
       ? Map<String, dynamic>.from(response['data'] as Map)
@@ -102,5 +103,6 @@ Future<void> openMeetingFromResponse({
     finalLink: finalLink,
     roomId: (payload['room_id'] ?? payload['id'] ?? fallbackRoomId) as String?,
     userName: userName,
+    audioOnly: audioOnly,
   );
 }

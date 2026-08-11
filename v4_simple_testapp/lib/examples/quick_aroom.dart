@@ -11,14 +11,22 @@ class QuickAudioRoom extends StatelessWidget {
     icon: Icons.graphic_eq_rounded,
     onRequest: () async {
       final r = await qriib.rooms.createQuickAudioRoom(
-        projectId: 'PROJECT_ID',
+        projectId: "a099675b-2fe0-4297-8169-9c9a0bd073aa",
         clientRoomId: newClientRoomId(),
-        metadata: const QriibRoomMetadata(roomTitle: 'Audio room'),
+        metadata: const QriibRoomMetadata(
+          roomTitle: 'audio room',
+          welcomeMessage: "Hi Kimo",
+        ),
+        name: "Karim",
+        moderatorId: "testoo",
+        maxParticipants: 20,
+        emptyTimeout: 20,
       );
       await openMeetingFromResponse(
         context: context,
         qriib: qriib,
         response: r,
+        audioOnly: true,
       );
     },
   );
