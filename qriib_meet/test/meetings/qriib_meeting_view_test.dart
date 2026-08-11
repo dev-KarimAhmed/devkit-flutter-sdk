@@ -5,6 +5,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qriib_meet/qriib_meet.dart';
 
 void main() {
+  testWidgets('default meeting view shows premium header and control dock',
+      (tester) async {
+    await tester.pumpWidget(_app(_FakeMeetingSession()));
+
+    expect(find.text('1 participant'), findsOneWidget);
+    expect(find.byTooltip('Mute microphone'), findsOneWidget);
+    expect(find.byTooltip('Turn camera off'), findsOneWidget);
+    expect(find.byTooltip('Participants'), findsOneWidget);
+    expect(find.byTooltip('Leave meeting'), findsOneWidget);
+    expect(find.text('Camera off'), findsOneWidget);
+  });
+
+  testWidgets('audio-only default omits the camera control', (tester) async {
+    await tester.pumpWidget(_app(_FakeMeetingSession(), audioOnly: true));
+
+    expect(find.byTooltip('Turn camera off'), findsNothing);
+    expect(find.byTooltip('Mute microphone'), findsOneWidget);
+    expect(find.byTooltip('Participants'), findsOneWidget);
+    expect(find.byTooltip('Leave meeting'), findsOneWidget);
+  });
+
   testWidgets('custom tile receives only Qriib widgets and participant data',
       (tester) async {
     late QriibParticipantTileContext received;
@@ -187,9 +208,19 @@ void main() {
   });
 }
 
-Widget _app(_FakeMeetingSession session, {QriibMeetingUiConfig? ui}) =>
+Widget _app(
+  _FakeMeetingSession session, {
+  QriibMeetingUiConfig? ui,
+  bool audioOnly = false,
+}) =>
     MaterialApp(
-        home: QriibMeetingView(session: session, roomId: 'room-1', ui: ui));
+      home: QriibMeetingView(
+        session: session,
+        roomId: 'room-1',
+        ui: ui,
+        audioOnly: audioOnly,
+      ),
+    );
 
 class _FakeMeetingSession implements QriibMeetingSession {
   _FakeMeetingSession({
