@@ -41,6 +41,8 @@ class _ExampleRequestButtonState extends State<ExampleRequestButton> {
       _message(error.message);
     } on QriibMeetException catch (error) {
       _message(error.message);
+    } catch (_) {
+      _message('Request failed. Verify the ID, credentials, and room state.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
