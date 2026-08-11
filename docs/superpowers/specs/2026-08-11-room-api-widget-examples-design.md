@@ -19,6 +19,12 @@ response and call `qriib.meetings.join`. Read and management examples present
 their response through a callback or `debugPrint`, making them usable as a
 small reference widget without a dashboard dependency.
 
+Every example is stateful while a request is active: its button shows a compact
+progress indicator, becomes disabled to prevent duplicate API calls, and
+returns to its normal state in `finally`. `QriibApiException` and
+`QriibMeetException` are reported through a caller-provided message callback
+or `ScaffoldMessenger` fallback.
+
 ## Files
 
 - `quick_vroom.dart` (updated reference)
