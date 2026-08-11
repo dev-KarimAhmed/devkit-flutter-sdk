@@ -1,11 +1,18 @@
 name: qriib_meet
-description: Qriib Flutter SDK for rooms, meetings, analytics, projects, and recordings.
-version: 0.1.0
+description: Qriib Flutter SDK for room management and embedded video meetings.
+version: 1.0.0
 homepage: https://qriib.dev
+repository: https://github.com/dev-KarimAhmed/devkit-flutter-sdk
+issue_tracker: https://github.com/dev-KarimAhmed/devkit-flutter-sdk/issues
+topics:
+  - video
+  - meetings
+  - webrtc
+  - flutter
 
 environment:
   sdk: '>=3.6.0 <4.0.0'
-  flutter: ">=1.17.0"
+  flutter: '>=3.27.0'
 
 dependencies:
   flutter:
