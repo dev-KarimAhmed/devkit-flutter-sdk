@@ -56,8 +56,8 @@ class _StartScheduledRoomExampleState extends State<StartScheduledRoomExample> {
           TextField(
             controller: _roomId,
             decoration: const InputDecoration(
-              labelText: 'Room ID',
-              hintText: 'Paste the scheduled room ID',
+              labelText: 'Scheduled room ID',
+              hintText: 'Paste the room ID before starting video or audio',
             ),
           ),
           const SizedBox(height: 16),
