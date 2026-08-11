@@ -9,6 +9,108 @@ enum QriibMeetingControl { microphone, camera, participants, leave }
 /// A terminal meeting action selected by a custom exit UI.
 enum QriibMeetingExitIntent { leave, endForAll }
 
+/// Resolves a title from the safe public meeting state.
+typedef QriibMeetingTitleBuilder = String Function(QriibMeetingState state);
+
+/// Data-only presentation overrides for the built-in Qriib meeting UI.
+class QriibMeetingStyle {
+  const QriibMeetingStyle(
+      {this.backgroundColor,
+      this.surfaceColor,
+      this.accentColor,
+      this.dangerColor,
+      this.textStyle,
+      this.appBar,
+      this.controls,
+      this.participantTile,
+      this.participantsPanel,
+      this.leaveDialog,
+      this.feedback});
+  final Color? backgroundColor, surfaceColor, accentColor, dangerColor;
+  final TextStyle? textStyle;
+  final QriibMeetingAppBarStyle? appBar;
+  final QriibMeetingControlsStyle? controls;
+  final QriibMeetingParticipantTileStyle? participantTile;
+  final QriibMeetingSurfaceStyle? participantsPanel, leaveDialog, feedback;
+}
+
+class QriibMeetingAppBarStyle {
+  const QriibMeetingAppBarStyle(
+      {this.backgroundColor,
+      this.foregroundColor,
+      this.title,
+      this.titleBuilder,
+      this.titleTextStyle,
+      this.backIcon,
+      this.backIconColor,
+      this.backTooltip,
+      this.showBackButton});
+  final Color? backgroundColor, foregroundColor, backIconColor;
+  final String? title, backTooltip;
+  final QriibMeetingTitleBuilder? titleBuilder;
+  final TextStyle? titleTextStyle;
+  final IconData? backIcon;
+  final bool? showBackButton;
+}
+
+class QriibMeetingControlsStyle {
+  const QriibMeetingControlsStyle(
+      {this.microphone,
+      this.camera,
+      this.participants,
+      this.leave,
+      this.padding,
+      this.alignment});
+  final QriibMeetingControlStyle? microphone, camera, participants, leave;
+  final EdgeInsets? padding;
+  final MainAxisAlignment? alignment;
+}
+
+class QriibMeetingControlStyle {
+  const QriibMeetingControlStyle(
+      {this.enabledIcon,
+      this.disabledIcon,
+      this.backgroundColor,
+      this.inactiveBackgroundColor,
+      this.foregroundColor,
+      this.iconSize,
+      this.tooltip,
+      this.buttonStyle});
+  final IconData? enabledIcon, disabledIcon;
+  final Color? backgroundColor, inactiveBackgroundColor, foregroundColor;
+  final double? iconSize;
+  final String? tooltip;
+  final ButtonStyle? buttonStyle;
+}
+
+class QriibMeetingParticipantTileStyle {
+  const QriibMeetingParticipantTileStyle(
+      {this.backgroundColor,
+      this.border,
+      this.borderRadius,
+      this.nameTextStyle,
+      this.namePadding,
+      this.noVideoIcon,
+      this.noVideoIconColor});
+  final Color? backgroundColor, noVideoIconColor;
+  final BorderSide? border;
+  final BorderRadius? borderRadius;
+  final TextStyle? nameTextStyle;
+  final EdgeInsets? namePadding;
+  final IconData? noVideoIcon;
+}
+
+class QriibMeetingSurfaceStyle {
+  const QriibMeetingSurfaceStyle(
+      {this.backgroundColor,
+      this.foregroundColor,
+      this.border,
+      this.borderRadius});
+  final Color? backgroundColor, foregroundColor;
+  final BorderSide? border;
+  final BorderRadius? borderRadius;
+}
+
 /// The safe meeting operations available to custom meeting UI.
 ///
 /// The package continues to own media permissions, session cleanup, route
@@ -91,6 +193,7 @@ typedef QriibMeetingEmptyVideoBuilder = Widget Function(
 /// a media engine room, track, credential, or network client.
 class QriibMeetingUiConfig {
   const QriibMeetingUiConfig({
+    this.style,
     this.backgroundColor,
     this.surfaceColor,
     this.accentColor,
@@ -108,6 +211,7 @@ class QriibMeetingUiConfig {
     this.emptyVideoBuilder,
   });
 
+  final QriibMeetingStyle? style;
   final Color? backgroundColor;
   final Color? surfaceColor;
   final Color? accentColor;

@@ -67,11 +67,33 @@ class _CustomizedVideoMeetingPageState
   }
 
   QriibMeetingUiConfig _buildUiConfig() => QriibMeetingUiConfig(
-    backgroundColor: const Color(0xff0B1020),
-    surfaceColor: const Color(0xff16213A),
-    accentColor: _accent.color,
-    dangerColor: const Color(0xffE5486D),
-    textStyle: const TextStyle(color: Colors.white),
+    style: QriibMeetingStyle(
+      backgroundColor: const Color(0xff0B1020),
+      surfaceColor: const Color(0xff16213A),
+      accentColor: _accent.color,
+      dangerColor: const Color(0xffE5486D),
+      textStyle: const TextStyle(color: Colors.white),
+      appBar: const QriibMeetingAppBarStyle(backIcon: Icons.close_rounded),
+      controls: QriibMeetingControlsStyle(
+        microphone: QriibMeetingControlStyle(
+          enabledIcon: Icons.mic_none_rounded,
+          disabledIcon: Icons.mic_off_rounded,
+        ),
+        camera: QriibMeetingControlStyle(
+          enabledIcon: Icons.videocam_outlined,
+          disabledIcon: Icons.videocam_off_outlined,
+        ),
+        participants: const QriibMeetingControlStyle(
+          enabledIcon: Icons.people_alt_outlined,
+        ),
+        leave: const QriibMeetingControlStyle(
+          enabledIcon: Icons.phone_disabled_outlined,
+        ),
+      ),
+      participantTile: const QriibMeetingParticipantTileStyle(
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+      ),
+    ),
     controlIconBuilder: _controlIcon,
     controlTooltipBuilder: _controlTooltip,
     appBarBuilder: _useCustomAppBar ? _buildAppBar : null,

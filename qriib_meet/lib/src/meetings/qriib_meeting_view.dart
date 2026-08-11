@@ -34,10 +34,15 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
 
   QriibMeetingUiConfig get _ui => widget.ui ?? const QriibMeetingUiConfig();
 
-  Color get _backgroundColor => _ui.backgroundColor ?? const Color(0xff101216);
-  Color get _surfaceColor => _ui.surfaceColor ?? const Color(0xff21242a);
-  Color? get _accentColor => _ui.accentColor;
-  Color get _dangerColor => _ui.dangerColor ?? Colors.red;
+  QriibMeetingStyle? get _style => _ui.style;
+  Color get _backgroundColor =>
+      _style?.backgroundColor ?? _ui.backgroundColor ?? const Color(0xff101216);
+  Color get _surfaceColor =>
+      _style?.surfaceColor ?? _ui.surfaceColor ?? const Color(0xff21242a);
+  Color? get _accentColor => _style?.accentColor ?? _ui.accentColor;
+  Color get _dangerColor =>
+      _style?.dangerColor ?? _ui.dangerColor ?? Colors.red;
+  TextStyle? get _textStyle => _style?.textStyle ?? _ui.textStyle;
 
   Future<void> _leave({bool endForAll = false}) async {
     if (_closed) return;
@@ -164,13 +169,24 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
   }
 
   PreferredSizeWidget _buildAppBar(QriibMeetingState state) {
+    final appStyle = _style?.appBar;
+    final title = appStyle?.titleBuilder?.call(state) ??
+        appStyle?.title ??
+        '${state.participants.length} participant${state.participants.length == 1 ? '' : 's'}';
     final defaultAppBar = AppBar(
-      backgroundColor: Colors.transparent,
-      foregroundColor: Colors.white,
-      title: Text(
-        '${state.participants.length} participant'
-        '${state.participants.length == 1 ? '' : 's'}',
-      ),
+      backgroundColor: appStyle?.backgroundColor ?? Colors.transparent,
+      foregroundColor: appStyle?.foregroundColor ?? Colors.white,
+      automaticallyImplyLeading:
+          appStyle == null || appStyle.showBackButton != false,
+      leading: appStyle == null || appStyle.showBackButton == false
+          ? null
+          : IconButton(
+              tooltip: appStyle.backTooltip ?? 'Leave meeting',
+              color: appStyle.backIconColor,
+              onPressed: _confirmLeave,
+              icon: Icon(appStyle.backIcon ?? Icons.arrow_back),
+            ),
+      title: Text(title, style: appStyle?.titleTextStyle),
     );
     final custom = _ui.appBarBuilder;
     if (custom == null) return defaultAppBar;
@@ -251,8 +267,9 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
       participant: participant,
       video: video,
       placeholder: _buildEmptyVideo(tile),
-      surfaceColor: _surfaceColor,
-      textStyle: _ui.textStyle,
+      surfaceColor: _style?.participantTile?.backgroundColor ?? _surfaceColor,
+      textStyle: _style?.participantTile?.nameTextStyle ?? _textStyle,
+      style: _style?.participantTile,
     );
   }
 
@@ -305,13 +322,17 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
   }
 
   Widget _buildDefaultControls(QriibMeetingState state) => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        mainAxisAlignment:
+            _style?.controls?.alignment ?? MainAxisAlignment.spaceEvenly,
         children: [
           _controlButton(
             control: QriibMeetingControl.microphone,
             state: state,
             onPressed: () => _setMicrophoneEnabled(!state.isMicrophoneEnabled),
-            icon: state.isMicrophoneEnabled ? Icons.mic : Icons.mic_off,
+            icon: _iconFor(
+                QriibMeetingControl.microphone,
+                state.isMicrophoneEnabled,
+                state.isMicrophoneEnabled ? Icons.mic : Icons.mic_off),
             backgroundColor: _accentColor,
             defaultTooltip: state.isMicrophoneEnabled
                 ? 'Mute microphone'
@@ -321,7 +342,8 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
             control: QriibMeetingControl.camera,
             state: state,
             onPressed: () => _setCameraEnabled(!state.isCameraEnabled),
-            icon: state.isCameraEnabled ? Icons.videocam : Icons.videocam_off,
+            icon: _iconFor(QriibMeetingControl.camera, state.isCameraEnabled,
+                state.isCameraEnabled ? Icons.videocam : Icons.videocam_off),
             backgroundColor: _accentColor,
             defaultTooltip:
                 state.isCameraEnabled ? 'Turn camera off' : 'Turn camera on',
@@ -330,7 +352,8 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
             control: QriibMeetingControl.participants,
             state: state,
             onPressed: _showParticipants,
-            icon: Icons.people_outline,
+            icon: _iconFor(
+                QriibMeetingControl.participants, true, Icons.people_outline),
             defaultTooltip: 'Participants',
             tonal: true,
           ),
@@ -338,7 +361,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
             control: QriibMeetingControl.leave,
             state: state,
             onPressed: _confirmLeave,
-            icon: Icons.call_end,
+            icon: _iconFor(QriibMeetingControl.leave, true, Icons.call_end),
             defaultTooltip: 'Leave meeting',
             backgroundColor: _dangerColor,
           ),
@@ -354,23 +377,30 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
     Color? backgroundColor,
     bool tonal = false,
   }) {
+    final style = _controlStyle(control);
     final iconBuilder = _ui.controlIconBuilder;
     final tooltipBuilder = _ui.controlTooltipBuilder;
     Widget iconWidget;
     String tooltip;
     try {
-      iconWidget = iconBuilder?.call(context, control, state) ?? Icon(icon);
+      iconWidget = iconBuilder?.call(context, control, state) ??
+          Icon(icon, size: style?.iconSize, color: style?.foregroundColor);
     } catch (_) {
       iconWidget = Icon(icon);
     }
     try {
-      tooltip = tooltipBuilder?.call(control, state) ?? defaultTooltip;
+      tooltip = tooltipBuilder?.call(control, state) ??
+          style?.tooltip ??
+          defaultTooltip;
     } catch (_) {
       tooltip = defaultTooltip;
     }
-    final style = backgroundColor == null
-        ? null
-        : IconButton.styleFrom(backgroundColor: backgroundColor);
+    final buttonStyle = style?.buttonStyle ??
+        (backgroundColor == null
+            ? null
+            : IconButton.styleFrom(
+                backgroundColor: style?.backgroundColor ?? backgroundColor,
+                foregroundColor: style?.foregroundColor));
     return tonal
         ? IconButton.filledTonal(
             tooltip: tooltip,
@@ -379,7 +409,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
           )
         : IconButton.filled(
             tooltip: tooltip,
-            style: style,
+            style: buttonStyle,
             onPressed: onPressed,
             icon: iconWidget,
           );
@@ -425,6 +455,21 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
           child: Text(message, style: const TextStyle(color: Colors.white)),
         ),
       );
+
+  QriibMeetingControlStyle? _controlStyle(QriibMeetingControl control) =>
+      switch (control) {
+        QriibMeetingControl.microphone => _style?.controls?.microphone,
+        QriibMeetingControl.camera => _style?.controls?.camera,
+        QriibMeetingControl.participants => _style?.controls?.participants,
+        QriibMeetingControl.leave => _style?.controls?.leave,
+      };
+
+  IconData _iconFor(
+          QriibMeetingControl control, bool enabled, IconData fallback) =>
+      (enabled
+          ? _controlStyle(control)?.enabledIcon
+          : _controlStyle(control)?.disabledIcon) ??
+      fallback;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -481,6 +526,7 @@ class _DefaultParticipantTile extends StatelessWidget {
     required this.placeholder,
     required this.surfaceColor,
     required this.textStyle,
+    this.style,
   });
 
   final QriibMeetingParticipant participant;
@@ -488,12 +534,17 @@ class _DefaultParticipantTile extends StatelessWidget {
   final Widget placeholder;
   final Color surfaceColor;
   final TextStyle? textStyle;
+  final QriibMeetingParticipantTileStyle? style;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: ColoredBox(
-          color: surfaceColor,
+        borderRadius: style?.borderRadius ?? BorderRadius.circular(20),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+              color: surfaceColor,
+              border: style?.border == null
+                  ? null
+                  : Border.fromBorderSide(style!.border!)),
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -501,7 +552,7 @@ class _DefaultParticipantTile extends StatelessWidget {
               Align(
                 alignment: Alignment.bottomLeft,
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: style?.namePadding ?? const EdgeInsets.all(12),
                   child: Text(
                     participant.name,
                     style: textStyle ?? const TextStyle(color: Colors.white),
