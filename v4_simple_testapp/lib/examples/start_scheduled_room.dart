@@ -1,22 +1,72 @@
 import 'package:flutter/material.dart';
 import 'package:qriib_meet/qriib_meet.dart';
+
 import 'example_support.dart';
 
-class StartScheduledRoomExample extends StatelessWidget {
+class StartScheduledRoomExample extends StatefulWidget {
   const StartScheduledRoomExample({required this.qriib, super.key});
+
   final QriibMeetClient qriib;
+
   @override
-  Widget build(BuildContext context) => ExampleRequestButton(
-    label: 'Start scheduled room',
-    icon: Icons.play_circle_rounded,
-    onRequest: () async {
-      final r = await qriib.rooms.startScheduledRoom('ROOM_ID', name: 'Karim');
-      await openMeetingFromResponse(
-        context: context,
-        qriib: qriib,
-        response: r,
-        fallbackRoomId: 'ROOM_ID',
-      );
-    },
+  State<StartScheduledRoomExample> createState() =>
+      _StartScheduledRoomExampleState();
+}
+
+class _StartScheduledRoomExampleState extends State<StartScheduledRoomExample> {
+  final _roomId = TextEditingController();
+
+  @override
+  void dispose() {
+    _roomId.dispose();
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    final roomId = _roomId.text.trim();
+    if (roomId.isEmpty) {
+      throw const QriibMeetException('Room ID is required.');
+    }
+    final response = await widget.qriib.rooms.startScheduledRoom(
+      roomId,
+      name: 'Karim',
+    );
+    if (!mounted) return;
+    await openMeetingFromResponse(
+      context: context,
+      qriib: widget.qriib,
+      response: response,
+      fallbackRoomId: roomId,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Start scheduled room',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _roomId,
+            decoration: const InputDecoration(
+              labelText: 'Room ID',
+              hintText: 'Paste the scheduled room ID',
+            ),
+          ),
+          const SizedBox(height: 16),
+          ExampleRequestButton(
+            label: 'Start scheduled room',
+            icon: Icons.play_circle_rounded,
+            onRequest: _start,
+          ),
+        ],
+      ),
+    ),
   );
 }
