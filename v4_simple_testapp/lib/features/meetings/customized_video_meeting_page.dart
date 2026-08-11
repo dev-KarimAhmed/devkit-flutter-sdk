@@ -384,7 +384,8 @@ class _CustomizedVideoMeetingPageState
           ),
           const SizedBox(height: 22),
           DropdownButtonFormField<_AccentChoice>(
-            value: _accent,
+            key: ValueKey(_accent.label),
+            initialValue: _accent,
             decoration: const InputDecoration(labelText: 'Accent color'),
             items: [
               for (final choice in _accentChoices)
