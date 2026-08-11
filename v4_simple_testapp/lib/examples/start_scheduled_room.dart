@@ -22,7 +22,7 @@ class _StartScheduledRoomExampleState extends State<StartScheduledRoomExample> {
     super.dispose();
   }
 
-  Future<void> _start() async {
+  Future<void> _start({required bool audioOnly}) async {
     final roomId = _roomId.text.trim();
     if (roomId.isEmpty) {
       throw const QriibMeetException('Room ID is required.');
@@ -37,6 +37,7 @@ class _StartScheduledRoomExampleState extends State<StartScheduledRoomExample> {
       qriib: widget.qriib,
       response: response,
       fallbackRoomId: roomId,
+      audioOnly: audioOnly,
     );
   }
 
@@ -61,9 +62,15 @@ class _StartScheduledRoomExampleState extends State<StartScheduledRoomExample> {
           ),
           const SizedBox(height: 16),
           ExampleRequestButton(
-            label: 'Start scheduled room',
+            label: 'Start scheduled video room',
             icon: Icons.play_circle_rounded,
-            onRequest: _start,
+            onRequest: () => _start(audioOnly: false),
+          ),
+          const SizedBox(height: 12),
+          ExampleRequestButton(
+            label: 'Start scheduled audio room',
+            icon: Icons.headphones_rounded,
+            onRequest: () => _start(audioOnly: true),
           ),
         ],
       ),
