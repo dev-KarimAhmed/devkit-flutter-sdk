@@ -1,54 +1,55 @@
-import 'package:flutter/widgets.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter/material.dart';
 
 import '../engine/final_link_parser.dart';
-import '../engine/media_meeting_engine.dart';
-import '../engine/meeting_engine.dart';
-import '../engine/meeting_screen.dart';
-import 'qriib_meeting_configuration.dart';
+import '../http/qriib_api_transport.dart';
 import 'qriib_meeting_session.dart';
-import 'qriib_meet_exception.dart';
+import 'qriib_meeting_ui.dart';
+import 'qriib_meeting_view.dart';
 
 /// Entry point for the meeting experience.
 class QriibMeetings {
-  QriibMeetings({MeetingEngine? engine})
-      : _engine = engine ?? const MediaMeetingEngine();
+  QriibMeetings([this._transport]);
 
-  final MeetingEngine _engine;
+  final QriibApiTransport? _transport;
 
   /// Joins a meeting from a fresh V.cloud final link.
   ///
-  /// The optional user display values are reserved for the meeting surface.
-  /// Resolve stored preferences in the consuming application before calling.
+  /// The [roomId] returned by the room API enables the end-for-all action.
   Future<void> join({
     required BuildContext context,
     required String finalLink,
+    String? roomId,
     String? userName,
     String? userImage,
-    QriibMeetingConfiguration? configuration,
+    String? mediaServerUrl,
+    bool audioOnly = false,
+    QriibMeetingUiConfig? ui,
     VoidCallback? onDisconnected,
   }) async {
-    final credentials = const FinalLinkParser().parse(finalLink);
-    final permissions =
-        await <Permission>[Permission.camera, Permission.microphone].request();
-    if (permissions.values.any((status) => !status.isGranted)) {
-      throw const QriibMeetException(
-        'Camera and microphone permissions are required to join a meeting.',
-      );
+    var dismissed = false;
+    void dismissMeeting() {
+      if (dismissed || !context.mounted) return;
+      dismissed = true;
+      Navigator.of(context).pop();
     }
-    final engineSession = await _engine.connect(credentials);
-    if (!context.mounted) {
-      await engineSession.leave();
-      return;
-    }
-    final session = createQriibMeetingSession(engineSession);
+
+    final credentials = const FinalLinkParser().parseForTool(finalLink);
+    final session = await createQriibMeetingSession(
+      mediaToken: credentials.mediaToken,
+      serverUrl: mediaServerUrl ?? qriibDefaultMediaServerUrl,
+      transport: _transport,
+      audioOnly: audioOnly,
+    );
+    if (!context.mounted) return;
     await Navigator.of(context).push<void>(
-      PageRouteBuilder<void>(
-        pageBuilder: (_, __, ___) => QriibMeetingView(
+      MaterialPageRoute<void>(
+        builder: (_) => QriibMeetingView(
           session: session,
-          configuration: configuration ?? const QriibMeetingConfiguration(),
+          roomId: roomId,
+          ui: ui,
+          audioOnly: audioOnly,
+          onClosed: dismissMeeting,
         ),
-        fullscreenDialog: true,
       ),
     );
     onDisconnected?.call();

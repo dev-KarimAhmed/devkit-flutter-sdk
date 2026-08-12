@@ -3,18 +3,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qriib_meet/qriib_meet.dart';
 
 void main() {
-  test('join exposes an optional meeting configuration', () {
-    _acceptJoinWithConfiguration(QriibMeetings().join);
+  test('join accepts an optional meeting UI configuration', () {
+    _acceptCustomizableJoin(QriibMeetings().join);
   });
 }
 
-void _acceptJoinWithConfiguration(
+void _acceptCustomizableJoin(
   Future<void> Function({
     required BuildContext context,
     required String finalLink,
+    String? roomId,
     String? userName,
     String? userImage,
-    QriibMeetingConfiguration? configuration,
+    String? mediaServerUrl,
+    QriibMeetingUiConfig? ui,
     VoidCallback? onDisconnected,
   }) join,
 ) {}

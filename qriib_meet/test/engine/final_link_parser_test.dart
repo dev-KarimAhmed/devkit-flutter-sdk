@@ -2,49 +2,36 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qriib_meet/src/engine/final_link_parser.dart';
-import 'package:qriib_meet/src/meetings/qriib_meet_exception.dart';
 
 void main() {
-  final parser = FinalLinkParser();
+  const parser = FinalLinkParser();
 
-  test('returns credentials from a non-expired final link', () {
-    final credentials = parser.parse(_finalLink(expiry: _futureExpiry));
-
-    expect(credentials.isExpired, isFalse);
-    expect(credentials.connectionToken, isNotEmpty);
-  });
-
-  test('rejects an expired connection token without echoing it', () {
-    expect(
-      () => parser.parse(_finalLink(expiry: _pastExpiry)),
-      throwsA(
-        isA<QriibMeetException>().having(
-          (error) => error.message,
-          'message',
-          isNot(contains('eyJ')),
-        ),
-      ),
+  test('extracts full and nested tool credentials from a final link', () {
+    final outer = _jwt(<String, Object>{
+      'tool_token': 'tool-token',
+      'livkit_token': 'livekit-token',
+      'chat_token': 'chat-token',
+    });
+    final credentials = parser.parseForTool(
+      'https://example.invalid/login?token=$outer',
     );
+
+    expect(credentials.fullToken, outer);
+    expect(credentials.toolToken, 'tool-token');
+    expect(credentials.mediaToken, 'livekit-token');
+    expect(credentials.chatToken, 'chat-token');
   });
 
-  test('rejects a final link without a token parameter', () {
-    expect(
-      () => parser.parse('https://example.invalid/login'),
-      throwsA(isA<QriibMeetException>()),
+  test('returns empty nested credentials for a malformed JWT token', () {
+    final credentials = parser.parseForTool(
+      'https://example.invalid/login?token=not-a-jwt',
     );
+
+    expect(credentials.fullToken, 'not-a-jwt');
+    expect(credentials.toolToken, isEmpty);
+    expect(credentials.mediaToken, isEmpty);
+    expect(credentials.chatToken, isEmpty);
   });
-}
-
-int get _futureExpiry =>
-    DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000;
-int get _pastExpiry =>
-    DateTime.now().subtract(const Duration(hours: 1)).millisecondsSinceEpoch ~/
-    1000;
-
-String _finalLink({required int expiry}) {
-  final connectionToken = _jwt(<String, Object>{'exp': expiry});
-  final outer = _jwt(<String, Object>{'livkit_token': connectionToken});
-  return 'https://example.invalid/login?token=$outer';
 }
 
 String _jwt(Map<String, Object> payload) =>

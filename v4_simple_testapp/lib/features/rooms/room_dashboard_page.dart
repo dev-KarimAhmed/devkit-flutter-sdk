@@ -1,5 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:qriib_meet/qriib_meet.dart';
+import 'package:v4_simple_testapp/features/analytics/get_analytics_page.dart';
+import 'package:v4_simple_testapp/features/projects/create_project_page.dart';
+import 'package:v4_simple_testapp/features/projects/get_project_page.dart';
+import 'package:v4_simple_testapp/features/projects/get_projects_page.dart';
+import 'package:v4_simple_testapp/features/projects/update_project_page.dart';
+import 'package:v4_simple_testapp/features/projects/update_project_status_page.dart';
+import 'package:v4_simple_testapp/features/recordings/get_record_page.dart';
+import 'package:v4_simple_testapp/features/recordings/get_recording_link_page.dart';
+import 'package:v4_simple_testapp/features/recordings/get_records_page.dart';
+
+import '../meetings/open_video_meeting_page.dart';
+import '../meetings/customized_video_meeting_page.dart';
 
 import 'create_invitation_link_page.dart';
 import 'create_quick_audio_room_page.dart';
@@ -14,15 +26,15 @@ import 'get_room_status_page.dart';
 import 'join_room_page.dart';
 import 'start_scheduled_room_page.dart';
 
-class RoomDashboardPage extends StatelessWidget {
-  const RoomDashboardPage({required this.client, super.key});
+class DashboardPage extends StatelessWidget {
+  const DashboardPage({required this.client, super.key});
 
   final QriibMeetClient client;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Room API playground'),
+      title: const Text('Qriib API playground'),
       actions: const [
         Padding(
           padding: EdgeInsets.only(right: 20),
@@ -35,6 +47,27 @@ class RoomDashboardPage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: [
           const _DashboardHero(),
+          const SizedBox(height: 28),
+          _EndpointSection(
+            title: 'Video meeting',
+            subtitle: 'Open and inspect the embedded Qriib meeting experience.',
+            cards: [
+              _EndpointCardData(
+                title: 'Open video meeting',
+                description:
+                    'Paste a final link to test camera, mic, and participants.',
+                icon: Icons.video_call_rounded,
+                page: OpenVideoMeetingPage(client: client),
+              ),
+              _EndpointCardData(
+                title: 'Customized video meeting',
+                description:
+                    'Open a meeting with Qriib colors and custom UI slots.',
+                icon: Icons.tune_rounded,
+                page: CustomizedVideoMeetingPage(client: client),
+              ),
+            ],
+          ),
           const SizedBox(height: 28),
           _EndpointSection(
             title: 'Create rooms',
@@ -103,6 +136,12 @@ class RoomDashboardPage extends StatelessWidget {
             subtitle: 'Read current state, history, and room status.',
             cards: [
               _EndpointCardData(
+                title: 'Fetch past rooms',
+                description: 'List completed rooms with pagination.',
+                icon: Icons.history_rounded,
+                page: FetchPastRoomsPage(client: client),
+              ),
+              _EndpointCardData(
                 title: 'Get active room info',
                 description: 'Read one active room.',
                 icon: Icons.info_outline_rounded,
@@ -120,11 +159,80 @@ class RoomDashboardPage extends StatelessWidget {
                 icon: Icons.radar_rounded,
                 page: GetRoomStatusPage(client: client),
               ),
+            ],
+          ),
+          const SizedBox(height: 28),
+          _EndpointSection(
+            title: 'Analytics',
+            subtitle: 'Inspect activity and metrics for a room.',
+            cards: [
               _EndpointCardData(
-                title: 'Fetch past rooms',
-                description: 'Browse completed room history.',
-                icon: Icons.history_rounded,
-                page: FetchPastRoomsPage(client: client),
+                title: 'Get analytics',
+                description: 'Read the analytics payload for a room.',
+                icon: Icons.insights_rounded,
+                page: GetAnalyticsPage(client: client),
+              ),
+            ],
+          ),
+          const SizedBox(height: 28),
+          _EndpointSection(
+            title: 'Projects',
+            subtitle: 'Create, inspect, and update project configuration.',
+            cards: [
+              _EndpointCardData(
+                title: 'Create project',
+                description: 'Create a project in an organization.',
+                icon: Icons.add_business_rounded,
+                page: CreateProjectPage(client: client),
+              ),
+              _EndpointCardData(
+                title: 'Get project',
+                description: 'Read one project by its ID.',
+                icon: Icons.business_center_outlined,
+                page: GetProjectPage(client: client),
+              ),
+              _EndpointCardData(
+                title: 'Get projects',
+                description: 'List projects in an organization.',
+                icon: Icons.account_tree_outlined,
+                page: GetProjectsPage(client: client),
+              ),
+              _EndpointCardData(
+                title: 'Update project',
+                description: 'Send the documented project update request.',
+                icon: Icons.edit_note_rounded,
+                page: UpdateProjectPage(client: client),
+              ),
+              _EndpointCardData(
+                title: 'Update project status',
+                description: 'Activate or deactivate a project.',
+                icon: Icons.toggle_on_outlined,
+                page: UpdateProjectStatusPage(client: client),
+              ),
+            ],
+          ),
+          const SizedBox(height: 28),
+          _EndpointSection(
+            title: 'Recordings',
+            subtitle: 'Inspect recording payloads and playback links.',
+            cards: [
+              _EndpointCardData(
+                title: 'Get record',
+                description: 'Read a recording payload for a room.',
+                icon: Icons.video_file_outlined,
+                page: GetRecordPage(client: client),
+              ),
+              _EndpointCardData(
+                title: 'Get recording link',
+                description: 'Read a recording link by its ID.',
+                icon: Icons.link_rounded,
+                page: GetRecordingLinkPage(client: client),
+              ),
+              _EndpointCardData(
+                title: 'Get records',
+                description: 'List recordings for a project.',
+                icon: Icons.video_library_outlined,
+                page: GetRecordsPage(client: client),
               ),
             ],
           ),
@@ -154,7 +262,7 @@ class _DashboardHero extends StatelessWidget {
         Icon(Icons.terminal_rounded, color: Color(0xFFD7D0FF), size: 30),
         SizedBox(height: 16),
         Text(
-          'Test every room endpoint',
+          'Test every Qriib endpoint',
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
         ),
         SizedBox(height: 8),

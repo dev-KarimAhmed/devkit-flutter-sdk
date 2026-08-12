@@ -2,32 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qriib_meet/qriib_meet.dart';
 
 void main() {
-  test('client exposes the supplied V.cloud rooms resource', () {
-    final vcloud = VCloudClient(
-      project: const VCloudProjectCredentials(
-        apiKey: 'test-api-key',
-        secretKey: 'test-secret-key',
-      ),
-    );
-    addTearDown(vcloud.close);
-
-    final client = QriibMeetClient(vcloud);
-
-    expect(identical(client.rooms.delegate, vcloud.rooms), isTrue);
-  });
-
-  test('public library exports organization credentials and API errors', () {
-    const credentials = VCloudOrganizationCredentials(
-      apiKey: 'test-api-key',
-      secretKey: 'test-secret-key',
-    );
-    final error = VCloudError('Request rejected');
-
-    expect(credentials.apiKey, 'test-api-key');
-    expect(error.message, 'Request rejected');
-  });
-
-  test('creates a project-scoped client without exposing Dio', () {
+  test('creates a project-scoped client with Qriib resources', () {
     final client = QriibMeetClient.withProjectCredentials(
       apiKey: 'test-api-key',
       secretKey: 'test-secret-key',
@@ -36,5 +11,24 @@ void main() {
     addTearDown(client.close);
 
     expect(client.rooms, isA<QriibRooms>());
+    expect(client.analytics, isA<QriibAnalytics>());
+    expect(client.projects, isA<QriibProjects>());
+    expect(client.recordings, isA<QriibRecordings>());
+  });
+
+  test('accepts both organization and project credentials', () {
+    final client = QriibMeetClient.withCredentials(
+      organization: const QriibOrganizationCredentials(
+        apiKey: 'organization-key',
+        secretKey: 'organization-secret',
+      ),
+      project: const QriibProjectCredentials(
+        apiKey: 'project-key',
+        secretKey: 'project-secret',
+      ),
+    );
+    addTearDown(client.close);
+
+    expect(client.projects, isA<QriibProjects>());
   });
 }

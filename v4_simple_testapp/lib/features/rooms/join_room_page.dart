@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qriib_meet/qriib_meet.dart';
 
+import '../meetings/meeting_navigation.dart';
 import '../../ui/endpoint_page.dart';
 import '../../ui/room_form_helpers.dart';
 
@@ -34,7 +35,21 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
     ],
     action: () => widget.client.rooms.joinRoom(
       roomId: requiredText(_roomId, 'Room ID'),
-      userInfo: V4UserInfo(name: requiredText(_userName, 'User name')),
+      userInfo: QriibUserInfo(
+        name: requiredText(_userName, 'User name'),
+        role: 'attendee',
+        isAdmin: false,
+        isHidden: false,
+      ),
     ),
+    onSuccess: (context, response) async {
+      await openMeetingFromResponse(
+        context: context,
+        client: widget.client,
+        response: response,
+        fallbackRoomId: _roomId.text,
+        userName: _userName.text,
+      );
+    },
   );
 }

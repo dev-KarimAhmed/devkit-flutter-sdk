@@ -16,7 +16,7 @@ class CreateInvitationLinkPage extends StatefulWidget {
 
 class _CreateInvitationLinkPageState extends State<CreateInvitationLinkPage> {
   final _roomId = TextEditingController();
-  V4InvitationRole _role = V4InvitationRole.attendee;
+  QriibInvitationRole _role = QriibInvitationRole.attendee;
 
   @override
   void dispose() {
@@ -30,10 +30,10 @@ class _CreateInvitationLinkPageState extends State<CreateInvitationLinkPage> {
     description: 'Generate a shareable link for an existing room.',
     fields: [
       EndpointTextField(controller: _roomId, label: 'Room ID'),
-      DropdownButtonFormField<V4InvitationRole>(
+      DropdownButtonFormField<QriibInvitationRole>(
         initialValue: _role,
         decoration: const InputDecoration(labelText: 'Invitation role'),
-        items: V4InvitationRole.values
+        items: QriibInvitationRole.values
             .map(
               (role) => DropdownMenuItem(value: role, child: Text(role.name)),
             )

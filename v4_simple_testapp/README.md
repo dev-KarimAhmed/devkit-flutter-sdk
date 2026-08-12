@@ -1,17 +1,12 @@
-# v4_simple_testapp
+# Qriib API test app
 
-A new Flutter project.
+This Flutter app provides a separate premium-style form for every supported
+Rooms, Analytics, Projects, and Recordings endpoint.
 
-## Getting Started
+1. Copy `lib/config.example.dart` to `lib/config.dart`.
+2. Fill in the organization and project credentials and IDs.
+3. Run `flutter pub get`, then `flutter run`.
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The app imports only `qriib_meet`. It owns neither Dio configuration nor API
+signing; those details stay inside the SDK. API responses are displayed as
+selectable text so a developer can copy only the part they need.

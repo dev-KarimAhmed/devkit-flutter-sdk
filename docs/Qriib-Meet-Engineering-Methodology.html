@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>منهجية بناء Qriib Meet</title>
+  <style>
+    @page { size: A4; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #f7f9ff; background: #091221; font-family: Arial, "Geeza Pro", sans-serif; }
+    .page { position: relative; overflow: hidden; width: 210mm; min-height: 297mm; padding: 22mm 18mm 18mm; background: #091221; page-break-after: always; }
+    .page:last-child { page-break-after: auto; }
+    .orb { position: absolute; border-radius: 50%; background: #142746; opacity: .9; z-index: 0; }
+    .orb.a { width: 110mm; height: 110mm; top: -48mm; right: -34mm; }
+    .orb.b { width: 92mm; height: 92mm; bottom: -43mm; left: -32mm; }
+    .orb.c { width: 58mm; height: 58mm; top: 95mm; left: -26mm; }
+    .content { position: relative; z-index: 1; }
+    .eyebrow { display: inline-block; margin-bottom: 16mm; padding: 4mm 17mm; color: #5de4ff; border: .6mm solid #5de4ff; border-radius: 999px; font-size: 13pt; }
+    h1 { margin: 0 0 5mm; color: #fff; font-size: 39pt; line-height: 1.25; font-weight: 800; }
+    h1 strong, h2 strong, .cyan { color: #54ddf5; }
+    .lead { max-width: 145mm; margin: 0; color: #cbd4e6; font-size: 19pt; line-height: 1.7; }
+    .accent { width: 95mm; height: 3mm; margin: 7mm 0 13mm auto; background: #ffc52b; }
+    h2 { margin: 0 0 7mm; color: #fff; font-size: 27pt; line-height: 1.35; }
+    h3 { margin: 0 0 3mm; color: #fff; font-size: 16pt; }
+    p, li { color: #d0d8e8; font-size: 13.5pt; line-height: 1.75; }
+    .muted { color: #9eacc4; }
+    .yellow { color: #ffc52b; font-weight: 700; }
+    .quote { margin: 12mm 0; padding: 8mm 9mm; border-right: 2mm solid #54ddf5; background: rgba(23, 42, 74, .72); color: #f6f8ff; font-size: 17pt; line-height: 1.7; }
+    .grid { display: grid; gap: 5mm; grid-template-columns: repeat(2, 1fr); }
+    .card { min-height: 48mm; padding: 6mm; border: .35mm solid #2b4268; border-radius: 5mm; background: rgba(17, 31, 55, .9); }
+    .card p { margin: 0; font-size: 11.5pt; }
+    .number { display: inline-grid; place-items: center; width: 11mm; height: 11mm; margin-left: 3mm; border-radius: 50%; background: #54ddf5; color: #091221; font-weight: 800; font-size: 13pt; }
+    .flow { display: flex; align-items: stretch; gap: 3mm; margin: 7mm 0; direction: rtl; }
+    .flow .step { flex: 1; min-height: 38mm; padding: 5mm 4mm; border-radius: 4mm; background: #12233e; border-top: 1.5mm solid #54ddf5; }
+    .flow .step.warn { border-top-color: #ffc52b; }
+    .flow .step strong { display: block; margin-bottom: 2mm; color: #fff; font-size: 13pt; }
+    .flow .step span { color: #b8c5db; font-size: 10.5pt; line-height: 1.5; }
+    .flow .arrow { align-self: center; color: #54ddf5; font-size: 22pt; }
+    .code { direction: ltr; text-align: left; white-space: pre-wrap; padding: 5mm; border: .35mm solid #2c466e; border-radius: 4mm; background: #060c17; color: #dce7fb; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5pt; line-height: 1.55; }
+    .code .key { color: #54ddf5; } .code .value { color: #ffc52b; }
+    table { width: 100%; border-collapse: collapse; background: rgba(17,31,55,.82); }
+    th, td { padding: 4mm; border: .3mm solid #2b4268; text-align: right; vertical-align: top; color: #d9e2f1; font-size: 11.5pt; line-height: 1.45; }
+    th { color: #54ddf5; background: #12233e; font-size: 12pt; }
+    .check { padding: 0; list-style: none; }
+    .check li { position: relative; padding-right: 9mm; margin-bottom: 3mm; }
+    .check li::before { content: "✓"; position: absolute; right: 0; color: #54ddf5; font-weight: 800; }
+    .footer { position: absolute; right: 18mm; bottom: 9mm; left: 18mm; display: flex; justify-content: space-between; padding-top: 4mm; border-top: .35mm solid #aebbd0; color: #75839b; font-size: 9.5pt; direction: rtl; }
+    .cover { padding-top: 39mm; }
+    .cover h1 { font-size: 44pt; }
+    .cover .subtitle { margin-top: 17mm; color: #c7d1e4; font-size: 18pt; line-height: 1.8; }
+    .cover .bottom-note { position: absolute; right: 31mm; bottom: 35mm; left: 31mm; color: #c9d3e5; text-align: center; font-size: 15pt; line-height: 1.9; }
+    .cover .bottom-note b { color: #ffc52b; }
+    .layer { display: grid; grid-template-columns: 34mm 1fr; gap: 4mm; align-items: center; min-height: 25mm; margin: 3mm 0; padding: 4mm; border-radius: 4mm; background: #12233e; }
+    .layer .tag { padding: 3mm; border-radius: 3mm; background: #54ddf5; color: #091221; text-align: center; font-weight: 800; font-size: 11pt; direction: ltr; }
+    .layer p { margin: 0; font-size: 11.5pt; }
+  </style>
+</head>
+<body>
+  <section class="page cover">
+    <div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>
+    <div class="content">
+      <div class="eyebrow">دليل إلزامي للفريق</div>
+      <h1>منهجية بناء <strong>Qriib Meet</strong></h1>
+      <p class="lead">كيف نبني ونشغّل ونختبر تجربة الغرف والاجتماعات من API إلى الكاميرا والصوت — بواجهة عميل واحدة وحدود معمارية واضحة.</p>
+      <div class="accent"></div>
+      <p class="subtitle">من إنشاء الغرفة، إلى <span class="cyan">final_link</span>، إلى فتح أداة الاجتماع. المنهجية تمنع خلط مسؤوليات الـ API مع محرك الوسائط وتفرض التحقق قبل التسليم.</p>
+    </div>
+    <p class="bottom-note">المطور لا يستهلك الأدوات الداخلية — <b>يستورد qriib_meet فقط</b> ويكتب تجربة موثّقة وقابلة للاختبار.</p>
+    <div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 1</span></div>
+  </section>
+
+  <section class="page"><div class="orb a"></div><div class="orb b"></div><div class="content">
+    <div class="eyebrow">01 — الفكرة الأساسية</div>
+    <h2>ما الذي نبنيه <strong>بالضبط؟</strong></h2>
+    <p class="lead">Qriib Meet ليس شاشة فيديو فقط؛ هو عقد كامل يربط API الغرف بتجربة اجتماع مضمّنة وآمنة.</p>
+    <div class="quote">النتيجة المطلوبة: مطوّر التطبيق يكتب <b>import واحداً</b>، ينشئ أو ينضم لغرفة، ثم يمرّر <b>final_link</b> جديداً. لا يتعامل مع tokens مفكوكة أو SDK للوسائط أو navigation داخلي.</div>
+    <div class="grid">
+      <div class="card"><h3>واجهة المطوّر</h3><p><code>qriib_meet</code> هو المكان الوحيد الذي يلمسه التطبيق: client، rooms، meetings، models، errors.</p></div>
+      <div class="card"><h3>عقد الخادم</h3><p>API الغرف مصدر الحقيقة للـ <code>room_id</code> و<code>final_link</code>. لا نصنع رابط اجتماع أو token داخل التطبيق.</p></div>
+      <div class="card"><h3>تجربة الاجتماع</h3><p>الأداة المضمّنة تملك pre-join، الكاميرا، الميكروفون، المشاركين، وترك/إنهاء الاجتماع.</p></div>
+      <div class="card"><h3>التحقق</h3><p>كل flow يثبت بالاختبارات والتحليل والبناء على Android وiOS قبل اعتباره جاهزاً.</p></div>
+    </div>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 2</span></div></section>
+
+  <section class="page"><div class="orb c"></div><div class="orb b"></div><div class="content">
+    <div class="eyebrow">02 — القاعدة الذهبية</div>
+    <h2>العقد أولاً، ثم الكود</h2>
+    <p>قبل تغيير أي endpoint أو شاشة أو dependency، نكتب الإجابة الواضحة عن الأسئلة التالية:</p>
+    <ul class="check">
+      <li>من يملك هذه المسؤولية: التطبيق، <code>qriib_meet</code>، الأداة، أم QriibKit؟</li>
+      <li>ما هو input العقد وما هو output العقد؟</li>
+      <li>هل الـ API يعيد <code>room_id</code> أم <code>final_link</code>؟</li>
+      <li>متى يُسمح بالـ navigation إلى شاشة الاجتماع؟</li>
+      <li>ما هي الرسالة الآمنة التي تظهر للمستخدم عند الخطأ؟</li>
+    </ul>
+    <div class="quote">لا نربط endpoint بشاشة اجتماع بسبب افتراض. <b>الـ final_link هو تصريح الدخول</b>؛ إذا لم يعده الخادم، لا يوجد اجتماع صالح لفتحه.</div>
+    <p class="yellow">القاعدة: API response shape تحدد الـ flow، وليست رغبة الشاشة أو اسم الزر.</p>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 3</span></div></section>
+
+  <section class="page"><div class="orb a"></div><div class="orb b"></div><div class="content">
+    <div class="eyebrow">03 — المعمارية</div>
+    <h2>طبقات واضحة، <strong>حدود واضحة</strong></h2>
+    <div class="layer"><div class="tag">APP</div><p>تطبيق العميل: واجهته الخاصة وحالته ومفاتيحه الآمنة. يعتمد على <code>qriib_meet</code> ويستوردها فقط.</p></div>
+    <div class="layer"><div class="tag">QRIIB_MEET</div><p>Facade عامة: REST rooms، errors، models، و<code>meetings.join(finalLink)</code>. هذه هي طبقة العقد.</p></div>
+    <div class="layer"><div class="tag">MEET_TOOL</div><p>تنفيذ تجربة الاجتماع: pre-join، room screen، local media، المشاركون، وnavigation عند الخروج.</p></div>
+    <div class="layer"><div class="tag">QRIIBKIT</div><p>محرك وسائط داخلي يملك WebRTC، device info، connectivity، وتكاملات الـ native plugins.</p></div>
+    <div class="layer"><div class="tag">QRIIB API</div><p>مصدر الحقيقة لحالة الغرفة وروابط الدخول. يوقع ويصدر credentials الخاصة بكل مستخدم.</p></div>
+    <div class="quote">أي dependency تخص الوسائط أو الجهاز تبقى في <b>QriibKit</b>. أي تطبيق لا يضيف أداة الاجتماع أو QriibKit مباشرة.</div>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 4</span></div></section>
+
+  <section class="page"><div class="orb b"></div><div class="content">
+    <div class="eyebrow">04 — ملكية الاعتمادات</div>
+    <h2>من يعتمد على <strong>ماذا؟</strong></h2>
+    <table><thead><tr><th>العنصر</th><th>يملكه</th><th>لا يحق له أن يفعله</th></tr></thead><tbody>
+      <tr><td>Room REST calls</td><td><code>qriib_meet</code></td><td>لا تمرر Dio أو API headers إلى التطبيق.</td></tr>
+      <tr><td>WebRTC / camera render</td><td><code>qriibkit</code></td><td>لا تظهر dependency مباشرة في تطبيق العميل.</td></tr>
+      <tr><td>Pre-join and in-meeting UI</td><td><code>meet_tool</code></td><td>لا تطلب من التطبيق tokens مفكوكة.</td></tr>
+      <tr><td>Business UI and navigation before join</td><td>Application</td><td>لا يعيد تنفيذ participant/media state.</td></tr>
+      <tr><td>Token issuance and room authority</td><td>Qriib API</td><td>لا يثق في token مصنّع من التطبيق.</td></tr>
+    </tbody></table>
+    <p class="yellow">إذا احتاج التطبيق إلى import من أداة داخلية أو media dependency، فهناك كسر في الـ facade يجب إصلاحه داخل Qriib Meet.</p>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 5</span></div></section>
+
+  <section class="page"><div class="orb a"></div><div class="orb c"></div><div class="content">
+    <div class="eyebrow">05 — واجهة المطوّر</div>
+    <h2>الاستخدام يبدأ <strong>بـ import واحد</strong></h2>
+    <div class="code"><span class="key">import</span> <span class="value">'package:qriib_meet/qriib_meet.dart'</span>;
+
+<span class="key">final</span> qriib = QriibMeetClient.withProjectCredentials(
+  apiKey: <span class="value">'YOUR_PROJECT_API_KEY'</span>,
+  secretKey: <span class="value">'YOUR_PROJECT_SECRET_KEY'</span>,
+  baseUrl: <span class="value">'https://api.qriib.dev'</span>,
+);</div>
+    <p>الـ client ينشأ مرة واحدة في service أو controller أو state يملكه التطبيق، ثم ينفذ:</p>
+    <div class="grid"><div class="card"><h3><code>qriib.rooms</code></h3><p>عمليات الغرف. النتيجة الخام هي <code>Map&lt;String, dynamic&gt;</code> لأن شكل الاستجابة مصدره API.</p></div><div class="card"><h3><code>qriib.meetings</code></h3><p>نقطة فتح الاجتماع. تستقبل فقط <code>BuildContext</code> و<code>finalLink</code> حديثاً.</p></div></div>
+    <p class="muted">في نهاية عمر الـ owner: استدعِ <code>qriib.close()</code> لإغلاق عميل HTTP الذي أنشأه الـ package.</p>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 6</span></div></section>
+
+  <section class="page"><div class="orb a"></div><div class="orb b"></div><div class="content">
+    <div class="eyebrow">06 — Quick room flow</div>
+    <h2>الغرفة الفورية: <strong>API ثم اجتماع</strong></h2>
+    <div class="flow"><div class="step"><strong>1. Create</strong><span>أنشئ Quick Audio أو Video مع project، client room ID، metadata.</span></div><div class="arrow">←</div><div class="step"><strong>2. Validate</strong><span>تأكد أن response يحتوي على final_link نصي غير فارغ.</span></div><div class="arrow">←</div><div class="step"><strong>3. Join</strong><span>مرّر final_link كما هو إلى qriib.meetings.join.</span></div></div>
+    <div class="code"><span class="key">final</span> response = <span class="key">await</span> qriib.rooms.createQuickVideoRoom(
+  projectId: <span class="value">'PROJECT_ID'</span>,
+  clientRoomId: <span class="value">'support-123'</span>,
+  metadata: <span class="key">const</span> V4RoomMetadata(roomTitle: <span class="value">'Support call'</span>),
+);
+
+<span class="key">final</span> finalLink = response[<span class="value">'final_link'</span>];
+<span class="key">if</span> (finalLink <span class="key">is not</span> String || finalLink.isEmpty) {
+  <span class="key">throw const</span> QriibMeetException(<span class="value">'The room response has no meeting link.'</span>);
+}
+<span class="key">await</span> qriib.meetings.join(context: context, finalLink: finalLink);</div>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 7</span></div></section>
+
+  <section class="page"><div class="orb c"></div><div class="orb b"></div><div class="content">
+    <div class="eyebrow">07 — Existing room flow</div>
+    <h2>الانضمام لغرفة موجودة</h2>
+    <div class="flow"><div class="step"><strong>1. User identity</strong><span>ابنِ V4UserInfo بالاسم والدور وحالة admin/hidden عند الحاجة.</span></div><div class="arrow">←</div><div class="step"><strong>2. join_room</strong><span>أرسل room_id وuser_info إلى API.</span></div><div class="arrow">←</div><div class="step"><strong>3. final_link</strong><span>افتح الاجتماع باستخدام الرابط الذي يعود لهذا المستخدم.</span></div></div>
+    <div class="quote">لا تستخدم رابط مدير أو مستخدم آخر. كل <b>final_link</b> مرتبط بصلاحيات وهوية من صدّره الخادم له.</div>
+    <div class="code"><span class="key">final</span> joined = <span class="key">await</span> qriib.rooms.joinRoom(
+  roomId: <span class="value">'ROOM_ID'</span>,
+  userInfo: <span class="key">const</span> V4UserInfo(
+    name: <span class="value">'Karim'</span>, role: <span class="value">'attendee'</span>, isAdmin: <span class="key">false</span>, isHidden: <span class="key">false</span>,
+  ),
+);
+<span class="key">await</span> openMeetingFromResponse(context, joined);</div>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 8</span></div></section>
+
+  <section class="page"><div class="orb a"></div><div class="orb b"></div><div class="content">
+    <div class="eyebrow">08 — Scheduled room flow</div>
+    <h2>الجدولة ليست <strong>انضماماً</strong></h2>
+    <div class="flow"><div class="step"><strong>1. Schedule</strong><span>createScheduled... ينشئ موعداً ويعيد room_id.</span></div><div class="arrow">←</div><div class="step warn"><strong>2. Start</strong><span>startScheduledRoom يفعّل الغرفة في وقتها أو عند البدء اليدوي.</span></div><div class="arrow">←</div><div class="step"><strong>3. Enter</strong><span>استخدم final_link من start أو join_room، ثم افتح الأداة.</span></div></div>
+    <p>لا تحاول فتح <code>meetings.join</code> مباشرة بعد <code>createScheduledAudioRoom</code> أو <code>createScheduledVideoRoom</code>. استجابة الإنشاء تعني <b>تم الحجز</b>، لا تعني أن صلاحية اجتماع نشطة صدرت بالفعل.</p>
+    <div class="quote">بعد <code>start_schedule_room</code>: إذا عاد <code>final_link</code> افتح الاجتماع فوراً. إذا عاد <code>room_id</code> فقط، استدعِ <code>joinRoom</code> للحصول على الرابط ثم افتح الاجتماع.</div>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 9</span></div></section>
+
+  <section class="page"><div class="orb c"></div><div class="orb b"></div><div class="content">
+    <div class="eyebrow">09 — final_link contract</div>
+    <h2>الرابط هو عقد دخول، <strong>ليس String عادي</strong></h2>
+    <table><thead><tr><th>افعل</th><th>لا تفعل</th></tr></thead><tbody>
+      <tr><td>مرّر الرابط كاملاً وحديثاً إلى <code>meetings.join</code>.</td><td>لا تمرر room_id أو invitation link مكانه.</td></tr>
+      <tr><td>تحقق أنه String غير فارغ قبل الـ navigation.</td><td>لا تفك JWT أو تمرر live/tool/chat token يدوياً.</td></tr>
+      <tr><td>احتفظ به في الذاكرة فقط بقدر الحاجة.</td><td>لا تسجله في logs أو analytics أو screenshots أو crash reports.</td></tr>
+      <tr><td>اعرض رسالة آمنة عند غيابه.</td><td>لا تفتح شاشة الاجتماع مع credentials فارغة.</td></tr>
+    </tbody></table>
+    <div class="quote">داخل Qriib Meet تُستخرج credentials اللازمة للأداة. هذا تفصيل داخلي لا يجب أن يتسرب إلى API التطبيق أو وثائقه.</div>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 10</span></div></section>
+
+  <section class="page"><div class="orb a"></div><div class="content">
+    <div class="eyebrow">10 — lifecycle and navigation</div>
+    <h2>من يملك شاشة الاجتماع؟</h2>
+    <p><code>qriib.meetings.join</code> يدفع route كاملة تحتوي أداة الاجتماع. التطبيق يظل مالك الشاشة السابقة، والأداة تملك الشاشات الداخلية للجلسة.</p>
+    <div class="grid"><div class="card"><h3>Pre-join</h3><p>الأداة تعرض إعداد الكاميرا والمايك قبل الاتصال. رجوع المستخدم يغلق route ويعيده للشاشة المستضيفة.</p></div><div class="card"><h3>Connected room</h3><p>الأداة تدير الفيديو والصوت والمشاركين. التطبيق لا يتعامل مع Room أو tracks مباشرة.</p></div><div class="card"><h3>Leave / end</h3><p>بعد ترك الاجتماع أو قطع الغرفة، تغلق route ويُستدعى <code>onDisconnected</code> إن تم تمريره.</p></div><div class="card"><h3>Failure</h3><p>فشل الرابط أو الاتصال يعرض خطأ آمناً ولا يترك المستخدم داخل شاشة معلقة.</p></div></div>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 11</span></div></section>
+
+  <section class="page"><div class="orb a"></div><div class="orb b"></div><div class="content">
+    <div class="eyebrow">11 — errors and observability</div>
+    <h2>الأخطاء تكون <strong>مفهومة وآمنة</strong></h2>
+    <table><thead><tr><th>الحالة</th><th>سلوك التطبيق</th><th>ممنوع</th></tr></thead><tbody>
+      <tr><td>API rejects request</td><td>اعرض الرسالة المفيدة من response body، مثل Client room ID already exists.</td><td>استبدال كل الأخطاء بـ “Something went wrong”.</td></tr>
+      <tr><td>Missing final_link</td><td>اعرض “The room response has no meeting link.” ولا تتنقل.</td><td>إنشاء token أو فتح الأداة بقيم فارغة.</td></tr>
+      <tr><td>Invalid meeting link</td><td>التقط QriibMeetException واعرض رسالتها الآمنة.</td><td>طباعة JWT أو payload في exception.</td></tr>
+      <tr><td>Network failure</td><td>اعرض سببًا مناسبًا للمستخدم وسجل diagnostics آمنة للفريق.</td><td>تسجيل headers أو API secret أو final_link.</td></tr>
+    </tbody></table>
+    <p class="yellow">Logging الملوّن مفيد أثناء التطوير فقط. في الإنتاج أوقف network logging أو نظّف أي بيانات حساسة قبل التسجيل.</p>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 12</span></div></section>
+
+  <section class="page"><div class="orb c"></div><div class="orb b"></div><div class="content">
+    <div class="eyebrow">12 — platform readiness</div>
+    <h2>قبل أن تظهر الكاميرا</h2>
+    <div class="grid"><div class="card"><h3>Android manifest</h3><div class="code">&lt;uses-permission android:name=<span class="value">"android.permission.INTERNET"</span> /&gt;
+&lt;uses-permission android:name=<span class="value">"android.permission.CAMERA"</span> /&gt;
+&lt;uses-permission android:name=<span class="value">"android.permission.RECORD_AUDIO"</span> /&gt;</div></div><div class="card"><h3>iOS Info.plist</h3><div class="code">&lt;key&gt;NSCameraUsageDescription&lt;/key&gt;
+&lt;string&gt;Camera access is used for Qriib meetings.&lt;/string&gt;
+&lt;key&gt;NSMicrophoneUsageDescription&lt;/key&gt;
+&lt;string&gt;Microphone access is used for Qriib meetings.&lt;/string&gt;</div></div></div>
+    <p>الصلاحيات تُطلب في flow الاجتماع. يجب تجربة التطبيق على جهاز حقيقي، خصوصاً الصوت والكاميرا وترك الاجتماع، وليس على widget tests فقط.</p>
+    <div class="quote">نجاح <code>flutter pub get</code> لا يثبت تكامل native plugins. يجب أيضاً بناء Android والتحقق من CocoaPods على iOS.</div>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 13</span></div></section>
+
+  <section class="page"><div class="orb a"></div><div class="orb b"></div><div class="content">
+    <div class="eyebrow">13 — طريقة التنفيذ</div>
+    <h2>من الطلب إلى <strong>تغيير موثوق</strong></h2>
+    <div class="flow"><div class="step"><strong>Understand</strong><span>حدد endpoint، response، owner، والسيناريو الحقيقي.</span></div><div class="arrow">←</div><div class="step"><strong>Specify</strong><span>ثبّت contract وsuccess/failure conditions قبل التعديل.</span></div><div class="arrow">←</div><div class="step"><strong>Test</strong><span>اكتب اختباراً يفشل للسلوك الجديد أو boundary المطلوب.</span></div></div>
+    <div class="flow"><div class="step"><strong>Implement</strong><span>أقل تغيير يحقق العقد من دون refactor خارج النطاق.</span></div><div class="arrow">←</div><div class="step"><strong>Verify</strong><span>اختبار، analyze، pub get، build Android، pod install iOS حسب النطاق.</span></div><div class="arrow">←</div><div class="step warn"><strong>Hand off</strong><span>سجّل ما تغير، ما تحقق، وأي blocker حقيقي.</span></div></div>
+    <p class="yellow">لا نحل مشكلة server response داخل UI بالافتراض أو بقيم وهمية. نثبت response أولاً ثم نقرر الـ flow.</p>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 14</span></div></section>
+
+  <section class="page"><div class="orb a"></div><div class="orb c"></div><div class="content">
+    <div class="eyebrow">14 — verification gates</div>
+    <h2>معيار القبول <strong>غير قابل للتفاوض</strong></h2>
+    <table><thead><tr><th>المستوى</th><th>التحقق المطلوب</th></tr></thead><tbody>
+      <tr><td>Package API</td><td>اختبارات Qriib Meet للـ client، rooms، final-link parsing، وأخطاء الدخول.</td></tr>
+      <tr><td>Tool boundary</td><td>لا يوجد import مباشر من التطبيق إلى meet_tool أو qriibkit أو media dependencies.</td></tr>
+      <tr><td>Static quality</td><td><code>flutter analyze</code> بلا errors. أي warnings قديمة تُذكر بوضوح ولا تُخفى.</td></tr>
+      <tr><td>Android</td><td><code>flutter build apk --debug</code> ينجح مع plugin registration وصلاحيات manifest.</td></tr>
+      <tr><td>iOS</td><td><code>pod install</code> ينجح، ثم يتم اختبار الكاميرا والمايك على جهاز حقيقي.</td></tr>
+      <tr><td>Manual flow</td><td>إنشاء/بدء/انضمام/رجوع/leave/end meeting تعود كلها إلى التطبيق بلا route عالق أو overflow.</td></tr>
+    </tbody></table>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 15</span></div></section>
+
+  <section class="page"><div class="orb b"></div><div class="content">
+    <div class="eyebrow">15 — مثال كامل</div>
+    <h2>سيناريو: دعم فيديو فوري</h2>
+    <p><span class="number">1</span> التطبيق ينشئ <code>clientRoomId</code> فريداً مثل <code>ticket-9581</code>.</p>
+    <p><span class="number">2</span> يستدعي <code>createQuickVideoRoom</code> مع metadata واضحة وعدد المشاركين.</p>
+    <p><span class="number">3</span> API يعيد <code>final_link</code>؛ التطبيق يتحقق منه ثم يستدعي <code>meetings.join</code>.</p>
+    <p><span class="number">4</span> الأداة تعرض pre-join، ثم يختار المستخدم الكاميرا والمايك وينضم.</p>
+    <p><span class="number">5</span> عند leave أو end، تغلق شاشة الاجتماع ويعود التطبيق إلى تذكرة الدعم.</p>
+    <div class="quote">لو أعاد API رسالة “Client room ID already exists”، فهذه رسالة business صحيحة. نعرضها للمطور أو المستخدم المناسب؛ لا نعيد محاولة الإنشاء بنفس المعرف في صمت.</div>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 16</span></div></section>
+
+  <section class="page"><div class="orb a"></div><div class="orb b"></div><div class="content">
+    <div class="eyebrow">16 — مثال كامل</div>
+    <h2>سيناريو: مراجعة مجدولة</h2>
+    <p><span class="number">1</span> التطبيق ينشئ <code>createScheduledVideoRoom</code> ويخزن <code>room_id</code> مع الموعد.</p>
+    <p><span class="number">2</span> عند الموعد أو بقرار المضيف، يستدعي <code>startScheduledRoom(roomId)</code>.</p>
+    <p><span class="number">3</span> إذا احتوت استجابة البدء على <code>final_link</code>، يفتح التطبيق الاجتماع مباشرة.</p>
+    <p><span class="number">4</span> إن لم تحتوِ الرابط، ينفذ <code>joinRoom</code> للمستخدم الحالي ثم يفتح الرابط الذي يعود منه.</p>
+    <p><span class="number">5</span> لا تعتبر استجابة إنشاء الجدولة فشلاً بسبب عدم وجود <code>final_link</code>؛ هذا expected contract.</p>
+    <div class="quote">التفرقة بين <b>scheduled</b> و<b>active</b> تمنع أن تظهر رسالة خطأ بعد نجاح 201 Created، وتمنع navigation إلى اجتماع غير نشط.</div>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 17</span></div></section>
+
+  <section class="page"><div class="orb c"></div><div class="orb b"></div><div class="content">
+    <div class="eyebrow">17 — Definition of Done</div>
+    <h2>متى نقول إن الشغل <strong>تم؟</strong></h2>
+    <ul class="check">
+      <li>الـ feature موثق بعقد inputs/outputs واضح.</li>
+      <li>التطبيق يعتمد على <code>qriib_meet</code> فقط ولا يستورد الطبقات الداخلية.</li>
+      <li>كل response يتعامل مع شكله الحقيقي، خصوصاً <code>room_id</code> مقابل <code>final_link</code>.</li>
+      <li>الرسائل تعرض سبباً مفهوماً بلا تسريب secrets أو tokens.</li>
+      <li>الـ navigation يفتح ويغلق route الاجتماع في كل مسارات النجاح والرجوع والإنهاء.</li>
+      <li>اختبارات النطاق وanalyze وAndroid build وiOS pods موثقة بنتيجتها الفعلية.</li>
+      <li>لا توجد تغييرات جانبية غير مقصودة في packages أو native configuration.</li>
+    </ul>
+    <div class="quote">الجودة ليست أن شاشة الاجتماع فتحت مرة. الجودة أن <b>العقد، الاعتمادات، الأخطاء، والمنصات</b> كلها أثبتت أنها تعمل معاً.</div>
+  </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 18</span></div></section>
+
+  <section class="page cover"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div><div class="content">
+    <div class="eyebrow">الخلاصة</div>
+    <h1>واجهة واحدة.<br><strong>عقد واحد.</strong><br>تجربة اجتماع موثوقة.</h1>
+    <div class="accent"></div>
+    <p class="lead">نحن لا نربط مكتبات معاً فقط. نحن نملك حدوداً معمارية واضحة: Qriib Meet يقدّم العقد، API يقدّم الصلاحية، والأداة تقدّم الاجتماع.</p>
+  </div><p class="bottom-note"><b>ابدأ دائماً من response الحقيقي.</b><br>ثم افتح الاجتماع فقط باستخدام final_link جديد وآمن.</p><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 19</span></div></section>
+</body>
+</html>

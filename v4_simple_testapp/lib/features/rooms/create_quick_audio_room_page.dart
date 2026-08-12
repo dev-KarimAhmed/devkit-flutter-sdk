@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:qriib_meet/qriib_meet.dart';
 
 import '../../config.dart';
+import '../meetings/meeting_navigation.dart';
 import '../../ui/endpoint_page.dart';
 import '../../ui/room_form_helpers.dart';
 
@@ -62,6 +63,13 @@ class _CreateQuickAudioRoomPageState extends State<CreateQuickAudioRoomPage> {
         duration: _roomDuration,
       ),
     ),
+    onSuccess: (context, response) async {
+      await openMeetingFromResponse(
+        context: context,
+        client: widget.client,
+        response: response,
+      );
+    },
   );
 
   List<Widget> _creationFields({required bool includeModerator}) => [

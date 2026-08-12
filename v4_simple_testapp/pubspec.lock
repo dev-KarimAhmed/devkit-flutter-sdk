@@ -224,14 +224,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.2"
-  intl:
-    dependency: transitive
-    description:
-      name: intl
-      sha256: "3df61194eb431efc39c4ceba583b95633a403f46c9fd341e550ce0bfa50e9aa5"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.20.2"
   jni:
     dependency: transitive
     description:
@@ -304,14 +296,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.1.0"
-  livekit_client:
-    dependency: transitive
-    description:
-      name: livekit_client
-      sha256: "4b8ef07d4acbd21e43a1edfd05932c2d71cc0c433607cefe64afdfe87bb53962"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.5.4"
   logger:
     dependency: transitive
     description:
@@ -460,10 +444,10 @@ packages:
     dependency: transitive
     description:
       name: permission_handler_apple
-      sha256: "11b7e94a9d2fbee23c27f0cae0105c6266c03fd83b9a2eda6cf09141fc82624b"
+      sha256: "70f86e18790e73975ce58d4ae7afc6d7d5c9e30b3e6da1e39a6e3c73b4505f3f"
       url: "https://pub.dev"
     source: hosted
-    version: "9.5.0"
+    version: "9.5.1"
   permission_handler_html:
     dependency: transitive
     description:
@@ -542,7 +526,7 @@ packages:
       path: "../qriib_meet"
       relative: true
     source: path
-    version: "0.0.1"
+    version: "0.1.0"
   sdp_transform:
     dependency: transitive
     description:
@@ -628,13 +612,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.6.0"
-  vcloud:
-    dependency: "direct overridden"
-    description:
-      path: "../vcloud_flutter_sdk"
-      relative: true
-    source: path
-    version: "0.3.0"
   vector_math:
     dependency: transitive
     description:

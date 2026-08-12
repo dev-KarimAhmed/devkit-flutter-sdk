@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qriib_meet/qriib_meet.dart';
 
+import '../meetings/meeting_navigation.dart';
 import '../../ui/endpoint_page.dart';
 import '../../ui/room_form_helpers.dart';
 
@@ -36,5 +37,13 @@ class _StartScheduledRoomPageState extends State<StartScheduledRoomPage> {
       requiredText(_roomId, 'Room ID'),
       name: optionalText(_name),
     ),
+    onSuccess: (context, response) async {
+      await openMeetingFromResponse(
+        context: context,
+        client: widget.client,
+        response: response,
+        fallbackRoomId: _roomId.text,
+      );
+    },
   );
 }
