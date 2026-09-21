@@ -38,6 +38,7 @@ void main() {
                 builder: (_) => QriibMeetingView(
                   session: session,
                   roomId: 'room-1',
+                  initialWhiteboardOpen: false,
                   onClosed: () => Navigator.of(callerContext).pop(),
                 ),
               ),
@@ -240,12 +241,42 @@ void main() {
     );
     expect(session.leaveCalls, 0);
   });
+
+  testWidgets('default meeting view keeps whiteboard closed by default',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: QriibMeetingView(
+          session: _FakeMeetingSession(),
+          roomId: 'room-1',
+        ),
+      ),
+    );
+
+    expect(find.byType(QriibWhiteboardView), findsNothing);
+  });
+
+  testWidgets('meeting view opens whiteboard when initialWhiteboardOpen is true',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: QriibMeetingView(
+          session: _FakeMeetingSession(),
+          roomId: 'room-1',
+          initialWhiteboardOpen: true,
+        ),
+      ),
+    );
+
+    expect(find.byType(QriibWhiteboardView), findsOneWidget);
+  });
 }
 
 Widget _app(
   _FakeMeetingSession session, {
   QriibMeetingUiConfig? ui,
   bool audioOnly = false,
+  bool? initialWhiteboardOpen,
 }) =>
     MaterialApp(
       home: QriibMeetingView(
@@ -253,6 +284,7 @@ Widget _app(
         roomId: 'room-1',
         ui: ui,
         audioOnly: audioOnly,
+        initialWhiteboardOpen: initialWhiteboardOpen,
       ),
     );
 
@@ -282,6 +314,15 @@ class _FakeMeetingSession implements QriibMeetingSession {
 
   @override
   Stream<QriibMeetingState> get states => _states.stream;
+
+  @override
+  String? get roomId => 'room-1';
+
+  @override
+  String? get localParticipantId => 'ada';
+
+  @override
+  String? get localParticipantName => 'Ada';
 
   @override
   Future<void> endForAll({required String roomId}) => leave();

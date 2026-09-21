@@ -23,6 +23,7 @@ class QriibMeetings {
     String? userImage,
     String? mediaServerUrl,
     bool audioOnly = false,
+    bool? initialWhiteboardOpen,
     QriibMeetingUiConfig? ui,
     VoidCallback? onDisconnected,
   }) async {
@@ -48,6 +49,7 @@ class QriibMeetings {
           roomId: roomId,
           ui: ui,
           audioOnly: audioOnly,
+          initialWhiteboardOpen: initialWhiteboardOpen,
           onClosed: dismissMeeting,
         ),
       ),

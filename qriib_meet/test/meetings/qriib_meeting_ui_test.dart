@@ -9,6 +9,7 @@ void main() {
     expect(config.participantTileBuilder, isNull);
     expect(config.controlsBuilder, isNull);
     expect(config.accentColor, isNull);
+    expect(config.initialWhiteboardOpen, isFalse);
   });
 
   test('control icon builder uses only Qriib meeting values', () {

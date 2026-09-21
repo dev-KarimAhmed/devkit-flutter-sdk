@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
+
 import '../qriibkit/qriibkit_client.dart' as engine;
+import '../whiteboard/qriib_whiteboard.dart';
 import 'qriib_meet_exception.dart';
 import 'qriib_meeting_models.dart';
 import 'qriib_meeting_session.dart';
@@ -13,6 +16,7 @@ class QriibMeetingView extends StatefulWidget {
     this.roomId,
     this.ui,
     this.audioOnly = false,
+    this.initialWhiteboardOpen,
     this.onClosed,
     super.key,
   });
@@ -23,6 +27,10 @@ class QriibMeetingView extends StatefulWidget {
   /// Optional visual configuration for the embedded meeting experience.
   final QriibMeetingUiConfig? ui;
   final bool audioOnly;
+
+  /// Whether the collaborative whiteboard is open when the meeting begins.
+  /// Defaults to `ui?.initialWhiteboardOpen ?? false`.
+  final bool? initialWhiteboardOpen;
   final VoidCallback? onClosed;
 
   @override
@@ -39,6 +47,8 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
   late final QriibMeetingActions _actions = _QriibMeetingViewActions(this);
   var _closed = false;
   var _canPop = false;
+  late var _isWhiteboardOpen =
+      widget.initialWhiteboardOpen ?? widget.ui?.initialWhiteboardOpen ?? false;
   QriibMeetException? _uiError;
 
   QriibMeetingUiConfig get _ui => widget.ui ?? const QriibMeetingUiConfig();
@@ -479,6 +489,23 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
             defaultTooltip: 'Participants',
           ),
           _controlButton(
+            control: QriibMeetingControl.whiteboard,
+            state: state,
+            onPressed: () =>
+                setState(() => _isWhiteboardOpen = !_isWhiteboardOpen),
+            icon: _iconFor(
+              QriibMeetingControl.whiteboard,
+              _isWhiteboardOpen,
+              _isWhiteboardOpen
+                  ? FluentIcons.whiteboard_24_filled
+                  : FluentIcons.whiteboard_24_regular,
+            ),
+            backgroundColor:
+                _isWhiteboardOpen ? _accentColor : _inactiveControl,
+            defaultTooltip:
+                _isWhiteboardOpen ? 'Close whiteboard' : 'Whiteboard',
+          ),
+          _controlButton(
             control: QriibMeetingControl.leave,
             state: state,
             onPressed: _confirmLeave,
@@ -665,6 +692,7 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
         QriibMeetingControl.microphone => _style?.controls?.microphone,
         QriibMeetingControl.camera => _style?.controls?.camera,
         QriibMeetingControl.participants => _style?.controls?.participants,
+        QriibMeetingControl.whiteboard => _style?.controls?.whiteboard,
         QriibMeetingControl.leave => _style?.controls?.leave,
       };
 
@@ -680,6 +708,10 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
         canPop: _canPop,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop || _closed) return;
+          if (_isWhiteboardOpen) {
+            setState(() => _isWhiteboardOpen = false);
+            return;
+          }
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && !_closed) _confirmLeave();
           });
@@ -689,6 +721,25 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
           initialData: widget.session.state,
           builder: (context, snapshot) {
             final state = snapshot.data!;
+            if (_isWhiteboardOpen) {
+              return Scaffold(
+                backgroundColor: _backgroundColor,
+                body: QriibWhiteboardView(
+                  roomId: widget.roomId ??
+                      widget.session.roomId ??
+                      'default-room',
+                  identity: widget.session.localParticipantId ??
+                      (state.participants.isNotEmpty
+                          ? state.participants.first.id
+                          : 'participant'),
+                  name: widget.session.localParticipantName ??
+                      (state.participants.isNotEmpty
+                          ? state.participants.first.name
+                          : 'Participant'),
+                  onClose: () => setState(() => _isWhiteboardOpen = false),
+                ),
+              );
+            }
             return Scaffold(
               backgroundColor: _backgroundColor,
               appBar: _buildAppBar(state),
@@ -708,6 +759,16 @@ class _QriibMeetingViewState extends State<QriibMeetingView> {
           },
         ),
       );
+
+  void _setWhiteboardOpen(bool open) {
+    if (_isWhiteboardOpen != open) {
+      setState(() => _isWhiteboardOpen = open);
+    }
+  }
+
+  void _toggleWhiteboard() {
+    setState(() => _isWhiteboardOpen = !_isWhiteboardOpen);
+  }
 }
 
 class _QriibMeetingViewActions implements QriibMeetingActions {
@@ -731,6 +792,12 @@ class _QriibMeetingViewActions implements QriibMeetingActions {
 
   @override
   void showParticipants() => _view._showParticipants();
+
+  @override
+  void setWhiteboardOpen(bool open) => _view._setWhiteboardOpen(open);
+
+  @override
+  void toggleWhiteboard() => _view._toggleWhiteboard();
 }
 
 class _DefaultControlsDock extends StatelessWidget {

@@ -4,7 +4,7 @@ import 'qriib_meet_exception.dart';
 import 'qriib_meeting_models.dart';
 
 /// A built-in action that can be represented by a custom meeting control.
-enum QriibMeetingControl { microphone, camera, participants, leave }
+enum QriibMeetingControl { microphone, camera, participants, whiteboard, leave }
 
 /// A terminal meeting action selected by a custom exit UI.
 enum QriibMeetingExitIntent { leave, endForAll }
@@ -58,10 +58,11 @@ class QriibMeetingControlsStyle {
       {this.microphone,
       this.camera,
       this.participants,
+      this.whiteboard,
       this.leave,
       this.padding,
       this.alignment});
-  final QriibMeetingControlStyle? microphone, camera, participants, leave;
+  final QriibMeetingControlStyle? microphone, camera, participants, whiteboard, leave;
   final EdgeInsets? padding;
   final MainAxisAlignment? alignment;
 }
@@ -122,6 +123,8 @@ abstract class QriibMeetingActions {
   Future<void> requestLeave();
   Future<void> requestEndForAll();
   void showParticipants();
+  void setWhiteboardOpen(bool open);
+  void toggleWhiteboard();
 }
 
 /// Builds an icon for a default meeting control.
@@ -199,6 +202,7 @@ class QriibMeetingUiConfig {
     this.accentColor,
     this.dangerColor,
     this.textStyle,
+    this.initialWhiteboardOpen = false,
     this.controlIconBuilder,
     this.controlTooltipBuilder,
     this.appBarBuilder,
@@ -217,6 +221,7 @@ class QriibMeetingUiConfig {
   final Color? accentColor;
   final Color? dangerColor;
   final TextStyle? textStyle;
+  final bool initialWhiteboardOpen;
   final QriibMeetingControlIconBuilder? controlIconBuilder;
   final QriibMeetingControlTooltipBuilder? controlTooltipBuilder;
   final QriibMeetingAppBarBuilder? appBarBuilder;

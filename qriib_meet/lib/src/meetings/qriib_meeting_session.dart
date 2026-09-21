@@ -14,6 +14,10 @@ abstract class QriibMeetingSession {
   QriibMeetingState get state;
   Stream<QriibMeetingState> get states;
 
+  String? get roomId;
+  String? get localParticipantId;
+  String? get localParticipantName;
+
   Future<void> setCameraEnabled(bool enabled);
   Future<void> setMicrophoneEnabled(bool enabled);
   Future<void> leave();
@@ -84,6 +88,15 @@ class _QriibKitMeetingSession implements QriibMeetingSession {
 
   @override
   Stream<QriibMeetingState> get states => _states.stream;
+
+  @override
+  String? get roomId => _room.name;
+
+  @override
+  String? get localParticipantId => _room.localParticipant?.identity;
+
+  @override
+  String? get localParticipantName => _room.localParticipant?.name;
 
   @override
   Future<void> setCameraEnabled(bool enabled) async {
