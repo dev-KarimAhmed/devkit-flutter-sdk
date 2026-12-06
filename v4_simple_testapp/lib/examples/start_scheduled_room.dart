@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:qriib_meet/qriib_meet.dart';
+import 'package:qriib_wesal/qriib_wesal.dart';
 
 import 'example_support.dart';
 
@@ -36,7 +36,7 @@ class _StartScheduledRoomExampleState extends State<StartScheduledRoomExample> {
       context: context,
       qriib: widget.qriib,
       response: response,
-      fallbackRoomId: roomId,
+      userName: 'Karim',
       audioOnly: audioOnly,
     );
   }

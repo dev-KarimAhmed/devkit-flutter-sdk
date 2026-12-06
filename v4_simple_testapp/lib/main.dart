@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:qriib_meet/qriib_meet.dart';
+import 'package:qriib_wesal/qriib_wesal.dart';
 import 'package:v4_simple_testapp/examples/active_room_info.dart';
 import 'package:v4_simple_testapp/examples/active_rooms_info.dart';
 import 'package:v4_simple_testapp/examples/end_room.dart';

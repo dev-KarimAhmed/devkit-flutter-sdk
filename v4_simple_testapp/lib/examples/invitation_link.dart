@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:qriib_meet/qriib_meet.dart';
+import 'package:qriib_wesal/qriib_wesal.dart';
 
 import 'example_support.dart';
 

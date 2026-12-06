@@ -1,9 +1,11 @@
+import 'qriib_sdk_version.dart';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
 import '../core/qriib_api_exception.dart';
 import '../core/qriib_credentials.dart';
+import 'qriib_api_error.dart';
 import 'qriib_request_signer.dart';
 
 enum QriibCredentialScope { organization, project }
@@ -52,13 +54,14 @@ class QriibApiTransport {
           method: method,
           contentType: Headers.jsonContentType,
           headers: <String, String>{
+            'X-Qriib-SDK': qriibSdkHeader,
             'key': credentials.apiKey,
             if (signature != null) 'hash-signature': signature,
           },
         ),
       );
       if ((response.statusCode ?? 200) >= 400) {
-        throw _apiError(
+        throw qriibApiError(
           message: _messageFrom(response.data) ?? 'The request was rejected.',
           statusCode: response.statusCode,
           response: response.data,
@@ -69,7 +72,7 @@ class QriibApiTransport {
       rethrow;
     } on DioException catch (error) {
       final response = error.response;
-      throw _apiError(
+      throw qriibApiError(
         message: _messageFrom(response?.data) ?? _dioMessage(error),
         statusCode: response?.statusCode,
         response: response?.data,
@@ -146,39 +149,6 @@ class QriibApiTransport {
     final cause = error.error;
     return cause == null ? error.type.name : '${error.type.name}: $cause';
   }
-
-  static QriibApiException _apiError({
-    required String message,
-    required int? statusCode,
-    required Object? response,
-  }) =>
-      switch (statusCode) {
-        400 || 422 => QriibValidationException(
-            message,
-            statusCode: statusCode,
-            response: response,
-          ),
-        401 || 403 => QriibAuthenticationException(
-            message,
-            statusCode: statusCode,
-            response: response,
-          ),
-        404 => QriibNotFoundException(
-            message,
-            statusCode: statusCode,
-            response: response,
-          ),
-        429 => QriibRateLimitException(
-            message,
-            statusCode: statusCode,
-            response: response,
-          ),
-        _ => QriibApiException(
-            message,
-            statusCode: statusCode,
-            response: response,
-          ),
-      };
 }
 
 class _QriibCredentials {

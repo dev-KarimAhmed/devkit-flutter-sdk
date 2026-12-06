@@ -1,11 +1,47 @@
 import '../http/qriib_api_transport.dart';
 import 'qriib_room_models.dart';
+import 'qriib_protected_invitation.dart';
 
 /// Project-scoped room operations.
 class QriibRooms {
   const QriibRooms(this._transport);
 
   final QriibApiTransport _transport;
+
+  /// Creates a reusable invitation token, not meeting credentials.
+  /// Requires trusted execution with project credentials; never embed secrets in apps.
+  /// The server validates expiry syntax, timezone and future time using its clock.
+  Future<Map<String, dynamic>> createProtectedInvitation({
+    required String projectId,
+    required String roomId,
+    required QriibProtectedInvitationAccessMode accessMode,
+    required QriibProtectedInvitationRole participantRole,
+    String? recipientExternalUserId,
+    String? expiresAt,
+    bool? oneTimeUsage,
+  }) async {
+    final body = createProtectedInvitationBody(
+      projectId: projectId, roomId: roomId, accessMode: accessMode,
+      participantRole: participantRole,
+      recipientExternalUserId: recipientExternalUserId,
+      expiresAt: expiresAt, oneTimeUsage: oneTimeUsage,
+    );
+    return _request('POST', '/rooms/create_protected_invitation', data: body);
+  }
+
+  /// Redeems a token for an independently authenticated and authorized user.
+  /// Project credentials must remain in a trusted environment.
+  Future<Map<String, dynamic>> redeemProtectedInvitation({
+    required String projectId,
+    required String roomId,
+    required String token,
+    required QriibProtectedInvitationUserInfo userInfo,
+  }) async {
+    final body = redeemProtectedInvitationBody(
+      projectId: projectId, roomId: roomId, token: token, userInfo: userInfo,
+    );
+    return _request('POST', '/rooms/redeem_protected_invitation', data: body);
+  }
 
   Future<Map<String, dynamic>> createInvitationLink({
     required String roomId,

@@ -1,3 +1,4 @@
+import '../../meetings/qriib_meeting_localization.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -535,7 +536,8 @@ class _QriibWhiteboardViewState extends State<QriibWhiteboardView>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline, size: 56, color: Colors.redAccent),
+                const Icon(Icons.error_outline,
+                    size: 56, color: Colors.redAccent),
                 const SizedBox(height: 16),
                 Text(
                   _errorMessage!,
@@ -549,7 +551,7 @@ class _QriibWhiteboardViewState extends State<QriibWhiteboardView>
                 FilledButton.icon(
                   onPressed: _loadWhiteboard,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
+                  label: Text(QriibMeetingStrings.of(context).text('Retry')),
                 ),
               ],
             ),
@@ -587,7 +589,8 @@ class _QriibWhiteboardViewState extends State<QriibWhiteboardView>
                     if (widget.onClose != null)
                       Container(
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF222630) : Colors.white,
+                          color:
+                              isDark ? const Color(0xFF222630) : Colors.white,
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
@@ -602,7 +605,8 @@ class _QriibWhiteboardViewState extends State<QriibWhiteboardView>
                             Icons.close_rounded,
                             color: isDark ? Colors.white : Colors.black87,
                           ),
-                          tooltip: 'Close whiteboard',
+                          tooltip: QriibMeetingStrings.of(context)
+                              .text('Close whiteboard'),
                           onPressed: widget.onClose,
                         ),
                       ),
@@ -626,7 +630,8 @@ class _QriibWhiteboardViewState extends State<QriibWhiteboardView>
                         children: [
                           IconButton(
                             icon: const Icon(Icons.undo_rounded),
-                            tooltip: 'Undo',
+                            tooltip:
+                                QriibMeetingStrings.of(context).text('Undo'),
                             color: state.canUndo
                                 ? (isDark ? Colors.white : Colors.black87)
                                 : Colors.grey.shade400,
@@ -636,7 +641,8 @@ class _QriibWhiteboardViewState extends State<QriibWhiteboardView>
                           ),
                           IconButton(
                             icon: const Icon(Icons.redo_rounded),
-                            tooltip: 'Redo',
+                            tooltip:
+                                QriibMeetingStrings.of(context).text('Redo'),
                             color: state.canRedo
                                 ? (isDark ? Colors.white : Colors.black87)
                                 : Colors.grey.shade400,

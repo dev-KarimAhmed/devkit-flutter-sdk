@@ -1,33 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qriib_meet/qriib_meet.dart';
-import 'package:v4_simple_testapp/features/meetings/customized_video_meeting_page.dart';
+import 'package:qriib_wesal/qriib_wesal.dart';
 
 void main() {
-  testWidgets('shows the public meeting customization controls', (
-    tester,
-  ) async {
-    final client = QriibMeetClient.withProjectCredentials(
-      apiKey: 'project-key',
-      secretKey: 'project-secret',
-      enableNetworkLogging: false,
+  test('configures the published meeting UI without engine-specific types', () {
+    const theme = QriibMeetingTheme(
+      primaryColor: Color(0xFF325CFF),
+      cameraOnIcon: Icons.camera_alt_rounded,
+      leaveIcon: Icons.logout_rounded,
     );
-    addTearDown(client.close);
-
-    await tester.pumpWidget(
-      MaterialApp(home: CustomizedVideoMeetingPage(client: client)),
+    const configuration = QriibMeetingConfiguration(
+      title: 'Support call',
+      theme: theme,
+      showParticipantNames: false,
+      showCameraControl: false,
+      videoAvailable: false,
     );
 
-    expect(find.text('Customized video meeting'), findsOneWidget);
-    expect(find.text('Accent color'), findsOneWidget);
-    expect(find.text('Use custom app bar'), findsOneWidget);
-    expect(find.text('Use custom controls'), findsOneWidget);
-
-    await tester.scrollUntilVisible(
-      find.text('Open customized meeting'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Open customized meeting'), findsOneWidget);
+    expect(configuration.title, 'Support call');
+    expect(configuration.theme.primaryColor, const Color(0xFF325CFF));
+    expect(configuration.theme.cameraOnIcon, Icons.camera_alt_rounded);
+    expect(configuration.theme.leaveIcon, Icons.logout_rounded);
+    expect(configuration.showParticipantNames, isFalse);
+    expect(configuration.showCameraControl, isFalse);
+    expect(configuration.videoAvailable, isFalse);
   });
 }

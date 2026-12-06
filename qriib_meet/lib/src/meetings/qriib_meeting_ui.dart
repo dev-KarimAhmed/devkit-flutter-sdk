@@ -4,7 +4,14 @@ import 'qriib_meet_exception.dart';
 import 'qriib_meeting_models.dart';
 
 /// A built-in action that can be represented by a custom meeting control.
-enum QriibMeetingControl { microphone, camera, participants, whiteboard, leave }
+enum QriibMeetingControl {
+  microphone,
+  camera,
+  participants,
+  whiteboard,
+  recording,
+  leave
+}
 
 /// A terminal meeting action selected by a custom exit UI.
 enum QriibMeetingExitIntent { leave, endForAll }
@@ -59,10 +66,16 @@ class QriibMeetingControlsStyle {
       this.camera,
       this.participants,
       this.whiteboard,
+      this.recording,
       this.leave,
       this.padding,
       this.alignment});
-  final QriibMeetingControlStyle? microphone, camera, participants, whiteboard, leave;
+  final QriibMeetingControlStyle? microphone,
+      camera,
+      participants,
+      whiteboard,
+      recording,
+      leave;
   final EdgeInsets? padding;
   final MainAxisAlignment? alignment;
 }
@@ -125,6 +138,13 @@ abstract class QriibMeetingActions {
   void showParticipants();
   void setWhiteboardOpen(bool open);
   void toggleWhiteboard();
+}
+
+/// Optional recording actions exposed by the built-in controls context.
+/// Existing custom action implementations remain source-compatible.
+abstract class QriibMeetingRecordingActions {
+  Future<void> requestStartRecording();
+  Future<void> requestStopRecording();
 }
 
 /// Builds an icon for a default meeting control.
@@ -197,12 +217,15 @@ typedef QriibMeetingEmptyVideoBuilder = Widget Function(
 class QriibMeetingUiConfig {
   const QriibMeetingUiConfig({
     this.style,
+    this.languageCode,
     this.backgroundColor,
     this.surfaceColor,
     this.accentColor,
     this.dangerColor,
     this.textStyle,
     this.initialWhiteboardOpen = false,
+    this.showWhiteboardControl = false,
+    this.showRecordingControl = true,
     this.controlIconBuilder,
     this.controlTooltipBuilder,
     this.appBarBuilder,
@@ -215,6 +238,8 @@ class QriibMeetingUiConfig {
     this.emptyVideoBuilder,
   });
 
+  /// UI language (ar/en). Null follows the surrounding meeting/app locale.
+  final String? languageCode;
   final QriibMeetingStyle? style;
   final Color? backgroundColor;
   final Color? surfaceColor;
@@ -222,6 +247,10 @@ class QriibMeetingUiConfig {
   final Color? dangerColor;
   final TextStyle? textStyle;
   final bool initialWhiteboardOpen;
+
+  /// Whether the default toolbar includes whiteboard. Hidden by default.
+  final bool showWhiteboardControl;
+  final bool showRecordingControl;
   final QriibMeetingControlIconBuilder? controlIconBuilder;
   final QriibMeetingControlTooltipBuilder? controlTooltipBuilder;
   final QriibMeetingAppBarBuilder? appBarBuilder;
@@ -301,6 +330,8 @@ class QriibMeetingExitContext {
     required this.actions,
   });
 
+  /// Whether a room ID was supplied, allowing the end-for-all UI to be shown.
+  /// This is not a verified participant role or a server authorization result.
   final bool canEndForAll;
   final QriibMeetingActions actions;
 }

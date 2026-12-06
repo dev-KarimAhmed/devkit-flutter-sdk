@@ -1,3 +1,4 @@
+import '../../../http/qriib_sdk_version.dart';
 import 'package:dio/dio.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
@@ -14,17 +15,18 @@ class WhiteboardRemoteDataSource {
 
   WhiteboardRemoteDataSource({
     this.config = const QriibWhiteboardConfig(),
+    Dio? configDio,
   }) {
-    _configDio = Dio(
-      BaseOptions(
-        baseUrl: config.apiUrl,
-        connectTimeout: const Duration(seconds: 30),
-        receiveTimeout: const Duration(seconds: 30),
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-Key': config.apiKey,
-        },
-      ),
+    _configDio = configDio ?? Dio();
+    _configDio.options = BaseOptions(
+      baseUrl: config.apiUrl,
+      connectTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(seconds: 30),
+      headers: {
+        'X-Qriib-SDK': qriibSdkHeader,
+        'Content-Type': 'application/json',
+        'X-API-Key': config.apiKey,
+      },
     );
 
     _configDio.interceptors.add(

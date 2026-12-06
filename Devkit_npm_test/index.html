@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Standalone browser test console for @vconnct/devkit." />
+    <title>Devkit npm test</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <h1>Devkit npm test</h1>
+        <p>Standalone browser consumer for <code>@vconnct/devkit</code></p>
+      </header>
+
+      <section class="workspace" aria-labelledby="connection-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="connection-title">Connection</h2>
+            <p>Enter project credentials for this local test session.</p>
+          </div>
+          <span class="local-only">Local testing only</span>
+        </div>
+
+        <form id="connection-form" class="connection-form" novalidate>
+          <label>
+            <span>API base URL</span>
+            <input id="base-url" name="baseUrl" type="url" value="https://api.qriib.dev/api/v4" required />
+          </label>
+          <label>
+            <span>Project secret</span>
+            <input id="project-secret" name="projectSecret" type="password" autocomplete="off" required />
+          </label>
+          <label>
+            <span>Project API key</span>
+            <input id="project-api-key" name="projectApiKey" type="password" autocomplete="off" required />
+          </label>
+          <label>
+            <span>Project ID</span>
+            <input id="project-id" name="projectId" type="text" autocomplete="off" required />
+          </label>
+          <div class="form-actions">
+            <button id="submit-button" type="submit">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-14 9V3z" /></svg>
+              <span>Fetch past rooms</span>
+            </button>
+            <p id="form-hint">Credentials stay in this browser tab and are never saved.</p>
+          </div>
+        </form>
+
+        <section class="response-section" aria-labelledby="response-title">
+          <div class="response-heading">
+            <div>
+              <h2 id="response-title">Response</h2>
+              <p id="response-caption">Run the request to inspect the SDK response.</p>
+            </div>
+            <button id="copy-button" class="copy-button" type="button" disabled>Copy</button>
+          </div>
+          <pre id="response-output" aria-live="polite"><code>{
+  "status": "Waiting for a request"
+}</code></pre>
+        </section>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

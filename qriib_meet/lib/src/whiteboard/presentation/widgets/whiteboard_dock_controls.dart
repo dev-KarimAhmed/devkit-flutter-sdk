@@ -1,3 +1,4 @@
+import '../../../meetings/qriib_meeting_localization.dart';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
@@ -251,8 +252,7 @@ class _WhiteboardCreationRailState extends State<WhiteboardCreationRail> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     for (var index = 0; index < items.length; index++) ...[
-                      if (index > 0)
-                        const SizedBox(width: _whiteboardToolGap),
+                      if (index > 0) const SizedBox(width: _whiteboardToolGap),
                       items[index],
                     ],
                   ],
@@ -366,67 +366,67 @@ class _WhiteboardSelectionRailState extends State<WhiteboardSelectionRail> {
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                      _WhiteboardSelectionAction(
-                        key: const ValueKey('whiteboard-selection-close'),
-                        tooltip: 'Clear selection',
-                        icon: Icons.close_rounded,
-                        onTap: widget.onClose,
-                      ),
-                      const SizedBox(width: _whiteboardToolGap),
-                      _WhiteboardSelectionIdentity(
-                        count: state.selectionCount,
-                      ),
-                      const SizedBox(width: _whiteboardToolGap),
-                      WhiteboardDockToolButton(
-                        key: const ValueKey('whiteboard-selection-style'),
-                        tooltip: 'Style',
-                        icon: styleTool == null ? styleIcon : null,
-                        tool: styleTool,
-                        isActive: true,
-                        isLocked: !state.canOpenStylePanel,
-                        hasProperties: true,
-                        isPropertyShelfOpen:
-                            state.activePanel == WhiteboardNativePanel.style,
-                        signature: styleSignature,
-                        onTap: widget.onStyle,
-                      ),
-                      const SizedBox(width: _whiteboardToolGap),
-                      _WhiteboardSelectionAction(
-                        key: const ValueKey('whiteboard-selection-duplicate'),
-                        tooltip: 'Duplicate',
-                        icon: Icons.control_point_duplicate_rounded,
-                        isLocked: !state.canMutateSelection,
-                        onTap: widget.onDuplicate,
-                      ),
-                      const SizedBox(width: _whiteboardToolGap),
-                      _WhiteboardSelectionAction(
-                        key: const ValueKey('whiteboard-selection-arrange'),
-                        tooltip: 'Arrange',
-                        icon: Icons.layers_rounded,
-                        isLocked: !state.canMutateSelection,
-                        onTap: widget.onArrange,
-                      ),
-                      const SizedBox(width: _whiteboardToolGap),
-                      _WhiteboardSelectionAction(
-                        key: const ValueKey('whiteboard-selection-more'),
-                        tooltip: 'More selection actions',
-                        icon: Icons.more_horiz_rounded,
-                        isLocked: !state.canMutateSelection,
-                        onTap: widget.onMore,
-                      ),
-                      const SizedBox(width: _whiteboardToolGap),
-                      _WhiteboardSelectionAction(
-                        key: const ValueKey('whiteboard-selection-delete'),
-                        tooltip: 'Delete',
-                        icon: Icons.delete_outline_rounded,
-                        isLocked: !state.canMutateSelection,
-                        destructive: true,
-                        onTap: widget.onDelete,
-                      ),
-                    ],
-                  ),
+                    _WhiteboardSelectionAction(
+                      key: const ValueKey('whiteboard-selection-close'),
+                      tooltip: 'Clear selection',
+                      icon: Icons.close_rounded,
+                      onTap: widget.onClose,
+                    ),
+                    const SizedBox(width: _whiteboardToolGap),
+                    _WhiteboardSelectionIdentity(
+                      count: state.selectionCount,
+                    ),
+                    const SizedBox(width: _whiteboardToolGap),
+                    WhiteboardDockToolButton(
+                      key: const ValueKey('whiteboard-selection-style'),
+                      tooltip: 'Style',
+                      icon: styleTool == null ? styleIcon : null,
+                      tool: styleTool,
+                      isActive: true,
+                      isLocked: !state.canOpenStylePanel,
+                      hasProperties: true,
+                      isPropertyShelfOpen:
+                          state.activePanel == WhiteboardNativePanel.style,
+                      signature: styleSignature,
+                      onTap: widget.onStyle,
+                    ),
+                    const SizedBox(width: _whiteboardToolGap),
+                    _WhiteboardSelectionAction(
+                      key: const ValueKey('whiteboard-selection-duplicate'),
+                      tooltip: 'Duplicate',
+                      icon: Icons.control_point_duplicate_rounded,
+                      isLocked: !state.canMutateSelection,
+                      onTap: widget.onDuplicate,
+                    ),
+                    const SizedBox(width: _whiteboardToolGap),
+                    _WhiteboardSelectionAction(
+                      key: const ValueKey('whiteboard-selection-arrange'),
+                      tooltip: 'Arrange',
+                      icon: Icons.layers_rounded,
+                      isLocked: !state.canMutateSelection,
+                      onTap: widget.onArrange,
+                    ),
+                    const SizedBox(width: _whiteboardToolGap),
+                    _WhiteboardSelectionAction(
+                      key: const ValueKey('whiteboard-selection-more'),
+                      tooltip: 'More selection actions',
+                      icon: Icons.more_horiz_rounded,
+                      isLocked: !state.canMutateSelection,
+                      onTap: widget.onMore,
+                    ),
+                    const SizedBox(width: _whiteboardToolGap),
+                    _WhiteboardSelectionAction(
+                      key: const ValueKey('whiteboard-selection-delete'),
+                      tooltip: 'Delete',
+                      icon: Icons.delete_outline_rounded,
+                      isLocked: !state.canMutateSelection,
+                      destructive: true,
+                      onTap: widget.onDelete,
+                    ),
+                  ],
                 ),
               ),
+            ),
             if (scrollable && !_atEnd)
               const PositionedDirectional(
                 key: ValueKey('whiteboard-selection-trailing-fade'),
@@ -463,7 +463,7 @@ class _WhiteboardSelectionIdentity extends StatelessWidget {
     final localizedCount = MaterialLocalizations.of(context).formatDecimal(
       count,
     );
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = QriibMeetingStrings.of(context).isArabic;
     final semanticsLabel = isArabic
         ? count == 1
             ? 'تم تحديد عنصر واحد'
@@ -907,9 +907,9 @@ class _WhiteboardPropertyIndex extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (properties.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'No style options',
+          QriibMeetingStrings.of(context).text('No style options'),
           style: TextStyle(
             color: Color(0x99FFFFFF),
             fontSize: 12,
@@ -960,7 +960,7 @@ class _WhiteboardRepeatToggle extends StatelessWidget {
     return Semantics(
       button: true,
       toggled: value,
-      label: 'Repeat tool',
+      label: QriibMeetingStrings.of(context).text('Repeat tool'),
       child: GestureDetector(
         key: const ValueKey('whiteboard-property-repeat-toggle'),
         behavior: HitTestBehavior.opaque,
@@ -976,7 +976,7 @@ class _WhiteboardRepeatToggle extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const FittedBox(
+              FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -988,7 +988,7 @@ class _WhiteboardRepeatToggle extends StatelessWidget {
                     ),
                     SizedBox(width: 3),
                     Text(
-                      'Repeat',
+                      QriibMeetingStrings.of(context).text('Repeat'),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 9.5,
@@ -1074,7 +1074,7 @@ class _WhiteboardPropertyIndexButton extends StatelessWidget {
               _PropertyIcon(property: property, state: state, size: 19),
               const SizedBox(height: 3),
               Text(
-                label,
+                QriibMeetingStrings.of(context).text(label),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -1179,9 +1179,10 @@ class _WhiteboardPropertyMorphToken extends StatelessWidget {
                   _PropertyIcon(property: property, state: state, size: 19),
                   const SizedBox(height: 3),
                   Text(
-                    _isMixed(state, property)
-                        ? 'Mixed'
-                        : _propertyValueLabel(property, state),
+                    QriibMeetingStrings.of(context).text(
+                        _isMixed(state, property)
+                            ? 'Mixed'
+                            : _propertyValueLabel(property, state)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -1787,7 +1788,7 @@ class _WhiteboardShelfChoice extends StatelessWidget {
         child: Center(
           child: child ??
               Text(
-                label,
+                QriibMeetingStrings.of(context).text(label),
                 style: TextStyle(
                   color: selected ? Colors.black : Colors.white,
                   fontSize: 11,
@@ -2087,12 +2088,12 @@ class WhiteboardDockToolButton extends StatelessWidget {
     );
 
     return Tooltip(
-      message: tooltip,
+      message: QriibMeetingStrings.of(context).text(tooltip),
       child: Semantics(
         button: true,
         enabled: !isLocked,
         selected: isActive,
-        label: tooltip,
+        label: QriibMeetingStrings.of(context).text(tooltip),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: isLocked ? null : onTap,
@@ -2392,7 +2393,8 @@ class WhiteboardDockControls extends StatelessWidget {
                           onToolTap: (tool) {
                             if (state.activeTool == tool &&
                                 state.canOpenStylePanel) {
-                              controller.togglePanel(WhiteboardNativePanel.style);
+                              controller
+                                  .togglePanel(WhiteboardNativePanel.style);
                               return;
                             }
                             controller.selectTool(tool);

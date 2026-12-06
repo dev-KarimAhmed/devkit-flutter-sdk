@@ -1,20 +1,8 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:qriib_meet/qriib_meet.dart';
-
-final _random = Random.secure();
-
-String newClientRoomId() {
-  final bytes = List<int>.generate(16, (_) => _random.nextInt(256));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  final hex = bytes
-      .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-      .join();
-  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
-}
+import 'package:qriib_wesal/qriib_wesal.dart';
+import '../meeting_configuration.dart';
 
 class ExampleRequestButton extends StatefulWidget {
   const ExampleRequestButton({
@@ -49,10 +37,11 @@ class _ExampleRequestButtonState extends State<ExampleRequestButton> {
   }
 
   void _message(String value) {
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(value)));
+    }
   }
 
   @override
@@ -74,6 +63,7 @@ class _ExampleRequestButtonState extends State<ExampleRequestButton> {
 }
 
 void showExampleResponse(BuildContext context, Map<String, dynamic> response) {
+  if (!context.mounted) return;
   debugPrint(const JsonEncoder.withIndent('  ').convert(response));
   ScaffoldMessenger.of(context).showSnackBar(
     const SnackBar(
@@ -88,23 +78,29 @@ Future<void> openMeetingFromResponse({
   required BuildContext context,
   required QriibMeetClient qriib,
   required Map<String, dynamic> response,
-  String? fallbackRoomId,
   String userName = 'Karim',
   bool audioOnly = false,
 }) async {
-  final payload = response['data'] is Map
-      ? Map<String, dynamic>.from(response['data'] as Map)
-      : response;
-  final finalLink = payload['final_link'];
-  if (finalLink is! String || finalLink.isEmpty)
+  final finalLink = finalLinkFromResponse(response);
+  if (finalLink == null) {
     throw const QriibMeetException(
       'The response has no final_link to open a meeting.',
     );
+  }
   await qriib.meetings.join(
     context: context,
     finalLink: finalLink,
-    roomId: (payload['room_id'] ?? payload['id'] ?? fallbackRoomId) as String?,
+    roomId: meetingRoomIdFromResponse(response),
     userName: userName,
-    audioOnly: audioOnly,
+    configuration: meetingConfiguration(audioOnly: audioOnly),
   );
+}
+
+/// Preserve the API's room ID for recording when it is not in final_link.
+String? meetingRoomIdFromResponse(Map<String, dynamic> response) {
+  final data = response['data'];
+  final value = data is Map
+      ? data['room_id'] ?? response['room_id']
+      : response['room_id'];
+  return value is String && value.trim().isNotEmpty ? value.trim() : null;
 }

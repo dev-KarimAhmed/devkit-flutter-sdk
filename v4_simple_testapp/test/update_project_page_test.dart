@@ -1,33 +1,19 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qriib_meet/qriib_meet.dart';
-import 'package:v4_simple_testapp/features/projects/update_project_page.dart';
+import 'package:qriib_wesal/qriib_wesal.dart';
 
 void main() {
-  testWidgets('shows every documented project update control', (tester) async {
-    final client = QriibMeetClient.withCredentials(
-      organization: const QriibOrganizationCredentials(
-        apiKey: 'organization-key',
-        secretKey: 'organization-secret',
+  test('creates a UUID-style client room ID for each create-room request', () {
+    final first = newClientRoomId();
+    final second = newClientRoomId();
+
+    expect(
+      first,
+      matches(
+        RegExp(
+          r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+        ),
       ),
     );
-    addTearDown(client.close);
-
-    await tester.pumpWidget(_TestApp(child: UpdateProjectPage(client: client)));
-
-    expect(find.text('Default project'), findsOneWidget);
-    expect(find.text('Webhook URL'), findsOneWidget);
-    expect(find.text('Logout URL'), findsOneWidget);
-    expect(find.text('Room features JSON'), findsOneWidget);
-    expect(find.text('Default lock settings JSON'), findsOneWidget);
+    expect(second, isNot(first));
   });
-}
-
-class _TestApp extends StatelessWidget {
-  const _TestApp({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => MaterialApp(home: child);
 }

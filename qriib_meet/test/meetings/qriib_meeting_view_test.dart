@@ -5,6 +5,87 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qriib_meet/qriib_meet.dart';
 
 void main() {
+  testWidgets('language switches in place without leaving the meeting',
+      (tester) async {
+    final session = _FakeMeetingSession();
+    await tester.pumpWidget(
+        _app(session, ui: const QriibMeetingUiConfig(languageCode: 'en')));
+    expect(find.byType(QriibVideoGrid), findsOneWidget);
+    expect(find.byType(QriibParticipantTile), findsOneWidget);
+    expect(find.byType(QriibMeetingToolbar), findsOneWidget);
+    await tester.pumpWidget(
+        _app(session, ui: const QriibMeetingUiConfig(languageCode: 'ar')));
+    expect(find.text('1 مشارك'), findsOneWidget);
+    expect(find.byTooltip('كتم الميكروفون'), findsOneWidget);
+    expect(find.text('الكاميرا مغلقة'), findsOneWidget);
+    expect(Directionality.of(tester.element(find.byType(QriibVideoGrid))),
+        TextDirection.rtl);
+    await tester.tap(find.byTooltip('كتم الميكروفون'));
+    expect(session.microphoneRequests, [false]);
+    expect(session.leaveCalls, 0);
+    await tester.tap(find.byTooltip('المشاركون'));
+    await tester.pumpAndSettle();
+    expect(find.byType(QriibParticipantList), findsOneWidget);
+    expect(find.text('المشاركون (1)'), findsOneWidget);
+    Navigator.of(tester.element(find.byType(QriibParticipantList))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('مغادرة الاجتماع'));
+    await tester.pumpAndSettle();
+    expect(find.text('مغادرة الاجتماع؟'), findsOneWidget);
+    expect(Directionality.of(tester.element(find.byType(AlertDialog))),
+        TextDirection.rtl);
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+        _app(session, ui: const QriibMeetingUiConfig(languageCode: 'en')));
+    expect(find.byTooltip('Mute microphone'), findsOneWidget);
+    expect(Directionality.of(tester.element(find.byType(QriibVideoGrid))),
+        TextDirection.ltr);
+    expect(session.leaveCalls, 0);
+    await tester.pumpWidget(const SizedBox());
+    await session._states.close();
+  });
+
+  testWidgets('custom labels retain priority in Arabic', (tester) async {
+    final session = _FakeMeetingSession();
+    await tester.pumpWidget(_app(session,
+        ui: QriibMeetingUiConfig(
+            languageCode: 'ar',
+            controlTooltipBuilder: (control, _) => 'custom-${control.name}',
+            style: const QriibMeetingStyle(
+                appBar: QriibMeetingAppBarStyle(title: 'My meeting')))));
+    expect(find.text('My meeting'), findsOneWidget);
+    expect(find.byTooltip('custom-microphone'), findsOneWidget);
+    expect(find.text('الكاميرا مغلقة'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await session._states.close();
+  });
+
+  testWidgets('renewal callback reports status transitions only',
+      (tester) async {
+    final session = _FakeMeetingSession();
+    final statuses = <QriibToolRenewalStatus>[];
+    await tester.pumpWidget(MaterialApp(
+      home: QriibMeetingView(
+        session: session,
+        onToolRenewalStatusChanged: statuses.add,
+      ),
+    ));
+    final state = QriibMeetingState(
+      connection: QriibMeetingConnection.connected,
+      isCameraEnabled: true,
+      isMicrophoneEnabled: true,
+      participants: const [],
+      toolRenewalStatus: QriibToolRenewalStatus.connecting,
+    );
+    session._states.add(state);
+    session._states.add(state);
+    await tester.pump();
+    expect(statuses, [QriibToolRenewalStatus.connecting]);
+    await tester.pumpWidget(const SizedBox());
+    await session._states.close();
+  });
+
   testWidgets('default meeting view shows premium header and control dock',
       (tester) async {
     await tester.pumpWidget(_app(_FakeMeetingSession()));
@@ -153,6 +234,93 @@ void main() {
     expect(session.leaveCalls, 1);
   });
 
+  testWidgets('cancelled or throwing exit builders do not disconnect',
+      (tester) async {
+    for (final throws in [false, true]) {
+      final session = _FakeMeetingSession();
+      await tester.pumpWidget(_app(
+        session,
+        ui: QriibMeetingUiConfig(
+          leaveDialogBuilder: (_, __) async {
+            if (throws) throw StateError('bad exit builder');
+            return null;
+          },
+        ),
+      ));
+      await tester.tap(find.byTooltip('Leave meeting'));
+      await tester.pumpAndSettle();
+      expect(session.leaveCalls, 0);
+      expect(session.endedRoomIds, isEmpty);
+      if (throws) {
+        expect(find.text('Unable to render the meeting exit confirmation.'),
+            findsOneWidget);
+      }
+    }
+  });
+
+  for (final intent in QriibMeetingExitIntent.values) {
+    testWidgets('$intent ignores duplicate exits while disconnecting',
+        (tester) async {
+      final pendingExit = Completer<void>();
+      final session = _FakeMeetingSession(exitCompletion: pendingExit);
+      var closedCalls = 0;
+      await tester.pumpWidget(_app(
+        session,
+        onClosed: () => closedCalls++,
+        ui: QriibMeetingUiConfig(leaveDialogBuilder: (_, details) async {
+          expect(details.canEndForAll, isTrue);
+          return intent;
+        }),
+      ));
+      await tester.tap(find.byTooltip('Leave meeting'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Leave meeting'));
+      await tester.pump();
+      expect(
+          session.leaveCalls, intent == QriibMeetingExitIntent.leave ? 1 : 0);
+      expect(session.endedRoomIds,
+          intent == QriibMeetingExitIntent.endForAll ? ['room-1'] : isEmpty);
+      expect(closedCalls, 0);
+      pendingExit.complete();
+      await tester.pumpAndSettle();
+      expect(closedCalls, 1);
+    });
+  }
+
+  testWidgets('default exit dialog without a room id cannot end for everyone',
+      (tester) async {
+    final session = _FakeMeetingSession();
+    await tester.pumpWidget(_app(session, roomId: null));
+    await tester.tap(find.byTooltip('Leave meeting'));
+    await tester.pumpAndSettle();
+    expect(find.text('End for everyone'), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(session.leaveCalls, 0);
+    expect(session.endedRoomIds, isEmpty);
+  });
+
+  testWidgets('failed exit displays an error and allows retry', (tester) async {
+    final session = _FakeMeetingSession()..failExit = true;
+    var closedCalls = 0;
+    await tester.pumpWidget(_app(
+      session,
+      onClosed: () => closedCalls++,
+      ui: QriibMeetingUiConfig(
+        leaveDialogBuilder: (_, __) async => QriibMeetingExitIntent.leave,
+      ),
+    ));
+    await tester.tap(find.byTooltip('Leave meeting'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unable to leave the meeting.'), findsOneWidget);
+    expect(closedCalls, 0);
+    session.failExit = false;
+    await tester.tap(find.byTooltip('Leave meeting'));
+    await tester.pumpAndSettle();
+    expect(session.leaveCalls, 2);
+    expect(closedCalls, 1);
+  });
+
   testWidgets('custom participants sheet receives Qriib participant values',
       (tester) async {
     final session = _FakeMeetingSession();
@@ -254,9 +422,52 @@ void main() {
     );
 
     expect(find.byType(QriibWhiteboardView), findsNothing);
+    expect(find.byTooltip('Whiteboard'), findsNothing);
+    expect(find.byTooltip('Participants'), findsOneWidget);
+    expect(find.byTooltip('Leave meeting'), findsOneWidget);
   });
 
-  testWidgets('meeting view opens whiteboard when initialWhiteboardOpen is true',
+  for (final audioOnly in [false, true]) {
+    for (final uiOpen in [false, true]) {
+      for (final override in <bool?>[null, false, true]) {
+        testWidgets(
+            'whiteboard precedence audioOnly=$audioOnly ui=$uiOpen override=$override',
+            (tester) async {
+          await tester.pumpWidget(_app(
+            _FakeMeetingSession(),
+            audioOnly: audioOnly,
+            initialWhiteboardOpen: override,
+            ui: QriibMeetingUiConfig(initialWhiteboardOpen: uiOpen),
+          ));
+          expect(find.byType(QriibWhiteboardView),
+              (override ?? uiOpen) ? findsOneWidget : findsNothing);
+        });
+      }
+    }
+
+    testWidgets('whiteboard toggles open and closed audioOnly=$audioOnly',
+        (tester) async {
+      await tester.pumpWidget(_app(
+        _FakeMeetingSession(),
+        audioOnly: audioOnly,
+        ui: const QriibMeetingUiConfig(showWhiteboardControl: true),
+      ));
+      await tester.tap(find.byTooltip('Whiteboard'));
+      await tester.pump();
+      expect(find.byType(QriibWhiteboardView), findsOneWidget);
+      tester
+          .widget<QriibWhiteboardView>(find.byType(QriibWhiteboardView))
+          .onClose!();
+      await tester.pump();
+      expect(find.byType(QriibWhiteboardView), findsNothing);
+      expect(find.byTooltip('Whiteboard'), findsOneWidget);
+      expect(find.byTooltip('Turn camera off'),
+          audioOnly ? findsNothing : findsOneWidget);
+    });
+  }
+
+  testWidgets(
+      'meeting view opens whiteboard when initialWhiteboardOpen is true',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -276,12 +487,15 @@ Widget _app(
   _FakeMeetingSession session, {
   QriibMeetingUiConfig? ui,
   bool audioOnly = false,
+  String? roomId = 'room-1',
+  VoidCallback? onClosed,
   bool? initialWhiteboardOpen,
 }) =>
     MaterialApp(
       home: QriibMeetingView(
         session: session,
-        roomId: 'room-1',
+        roomId: roomId,
+        onClosed: onClosed,
         ui: ui,
         audioOnly: audioOnly,
         initialWhiteboardOpen: initialWhiteboardOpen,
@@ -295,6 +509,7 @@ class _FakeMeetingSession implements QriibMeetingSession {
       QriibMeetingParticipant(id: 'ada', name: 'Ada'),
     ],
     this.failMicrophone = false,
+    this.exitCompletion,
   }) : _state = QriibMeetingState(
           connection: connection,
           isCameraEnabled: true,
@@ -308,6 +523,9 @@ class _FakeMeetingSession implements QriibMeetingSession {
   final List<bool> microphoneRequests = [];
   final bool failMicrophone;
   int leaveCalls = 0;
+  final Completer<void>? exitCompletion;
+  final List<String> endedRoomIds = [];
+  bool failExit = false;
 
   @override
   QriibMeetingState get state => _state;
@@ -325,11 +543,17 @@ class _FakeMeetingSession implements QriibMeetingSession {
   String? get localParticipantName => 'Ada';
 
   @override
-  Future<void> endForAll({required String roomId}) => leave();
+  Future<void> endForAll({required String roomId}) async {
+    endedRoomIds.add(roomId);
+    await exitCompletion?.future;
+    if (failExit) throw StateError('exit failed');
+  }
 
   @override
   Future<void> leave() async {
     leaveCalls += 1;
+    await exitCompletion?.future;
+    if (failExit) throw StateError('exit failed');
   }
 
   @override

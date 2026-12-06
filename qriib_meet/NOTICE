@@ -5,3 +5,11 @@ client SDK.
 
 Copyright 2024-2025 LiveKit, Inc.
 Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Meeting-tool protocol provenance
+
+The schemas and generated Dart bindings in lib/src/renewal/proto are copied
+from vconnct-meeting-tool at revision f316f882ceaef25c9722e4ee21186213de9aa6ac,
+assets/proto and lib/core/proto/new_tool_proto_gen respectively. The reference
+checkout contains no license file or license header for these files; rights
+for redistribution must be confirmed with the rights holder.

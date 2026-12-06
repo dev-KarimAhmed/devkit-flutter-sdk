@@ -3,6 +3,22 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('library and tests have no stale package imports', () {
+    final staleImport = RegExp(
+      r'''(?:import|export)\s+['"]package:(?:qriib_devkit|qriibkit|meet_tool|vcloud)(?:/|['"])''',
+    );
+    for (final root in ['lib', 'test']) {
+      final files = Directory(root)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.dart'));
+      for (final file in files) {
+        expect(file.readAsStringSync(), isNot(matches(staleImport)),
+            reason: file.path);
+      }
+    }
+  });
+
   test('production library has no VCloud package import', () {
     final files = Directory('lib')
         .listSync(recursive: true)

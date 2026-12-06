@@ -1,0 +1,22 @@
+{
+  "name": "devkit-npm-test",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Standalone browser consumer test for @vconnct/devkit",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "install:local": "npm install --no-save --package-lock=false ../../npm"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@vconnct/devkit": "^1.1.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.21"
+  }
+}

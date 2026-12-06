@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:qriib_meet/qriib_meet.dart';
+import 'package:qriib_wesal/qriib_wesal.dart';
 
 import 'example_support.dart';
 
@@ -26,8 +26,9 @@ class _PastRoomsExampleState extends State<PastRoomsExample> {
 
   Future<void> _fetch() async {
     final projectId = _projectId.text.trim();
-    if (projectId.isEmpty)
+    if (projectId.isEmpty) {
       throw const QriibMeetException('Project ID is required.');
+    }
     final response = await widget.qriib.rooms.fetchPastRooms(
       projectId: projectId,
       from: int.tryParse(_from.text.trim()) ?? 0,

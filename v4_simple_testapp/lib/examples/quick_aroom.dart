@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:qriib_meet/qriib_meet.dart';
+import 'package:qriib_wesal/qriib_wesal.dart';
 import 'example_support.dart';
 
 class QuickAudioRoom extends StatelessWidget {
@@ -22,10 +22,12 @@ class QuickAudioRoom extends StatelessWidget {
         maxParticipants: 20,
         emptyTimeout: 20,
       );
+      if (!context.mounted) return;
       await openMeetingFromResponse(
         context: context,
         qriib: qriib,
         response: r,
+        userName: 'Karim',
         audioOnly: true,
       );
     },

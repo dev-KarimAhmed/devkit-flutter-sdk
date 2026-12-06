@@ -77,7 +77,7 @@
     <div class="grid">
       <div class="card"><h3>واجهة المطوّر</h3><p><code>qriib_meet</code> هو المكان الوحيد الذي يلمسه التطبيق: client، rooms، meetings، models، errors.</p></div>
       <div class="card"><h3>عقد الخادم</h3><p>API الغرف مصدر الحقيقة للـ <code>room_id</code> و<code>final_link</code>. لا نصنع رابط اجتماع أو token داخل التطبيق.</p></div>
-      <div class="card"><h3>تجربة الاجتماع</h3><p>الأداة المضمّنة تملك pre-join، الكاميرا، الميكروفون، المشاركين، وترك/إنهاء الاجتماع.</p></div>
+      <div class="card"><h3>تجربة الاجتماع</h3><p>الأداة المضمّنة تتصل قبل فتح route، وتدير الكاميرا والميكروفون والمشاركين والسبورة وترك الاجتماع؛ لا توجد شاشة pre-join preview حالياً.</p></div>
       <div class="card"><h3>التحقق</h3><p>كل flow يثبت بالاختبارات والتحليل والبناء على Android وiOS قبل اعتباره جاهزاً.</p></div>
     </div>
   </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 2</span></div></section>
@@ -102,7 +102,7 @@
     <h2>طبقات واضحة، <strong>حدود واضحة</strong></h2>
     <div class="layer"><div class="tag">APP</div><p>تطبيق العميل: واجهته الخاصة وحالته ومفاتيحه الآمنة. يعتمد على <code>qriib_meet</code> ويستوردها فقط.</p></div>
     <div class="layer"><div class="tag">QRIIB_MEET</div><p>Facade عامة: REST rooms، errors، models، و<code>meetings.join(finalLink)</code>. هذه هي طبقة العقد.</p></div>
-    <div class="layer"><div class="tag">MEET_TOOL</div><p>تنفيذ تجربة الاجتماع: pre-join، room screen، local media، المشاركون، وnavigation عند الخروج.</p></div>
+    <div class="layer"><div class="tag">MEET_TOOL</div><p>تنفيذ تجربة الاجتماع الحالية: الاتصال قبل فتح route، ثم room screen، local media، المشاركون والسبورة؛ لا توجد شاشة pre-join preview مشحونة.</p></div>
     <div class="layer"><div class="tag">QRIIBKIT</div><p>محرك وسائط داخلي يملك WebRTC، device info، connectivity، وتكاملات الـ native plugins.</p></div>
     <div class="layer"><div class="tag">QRIIB API</div><p>مصدر الحقيقة لحالة الغرفة وروابط الدخول. يوقع ويصدر credentials الخاصة بكل مستخدم.</p></div>
     <div class="quote">أي dependency تخص الوسائط أو الجهاز تبقى في <b>QriibKit</b>. أي تطبيق لا يضيف أداة الاجتماع أو QriibKit مباشرة.</div>
@@ -114,15 +114,19 @@
     <table><thead><tr><th>العنصر</th><th>يملكه</th><th>لا يحق له أن يفعله</th></tr></thead><tbody>
       <tr><td>Room REST calls</td><td><code>qriib_meet</code></td><td>لا تمرر Dio أو API headers إلى التطبيق.</td></tr>
       <tr><td>WebRTC / camera render</td><td><code>qriibkit</code></td><td>لا تظهر dependency مباشرة في تطبيق العميل.</td></tr>
-      <tr><td>Pre-join and in-meeting UI</td><td><code>meet_tool</code></td><td>لا تطلب من التطبيق tokens مفكوكة.</td></tr>
+      <tr><td>Connected meeting and whiteboard UI</td><td><code>meet_tool</code></td><td>لا تطلب من التطبيق tokens مفكوكة.</td></tr>
       <tr><td>Business UI and navigation before join</td><td>Application</td><td>لا يعيد تنفيذ participant/media state.</td></tr>
       <tr><td>Token issuance and room authority</td><td>Qriib API</td><td>لا يثق في token مصنّع من التطبيق.</td></tr>
     </tbody></table>
+    <p>السبورة مشحونة عبر <code>QriibWhiteboardView</code> و<code>QriibWhiteboardConfig</code> و<code>WhiteboardNativeBridgeController</code> وtoken/config models و<code>WhiteboardService</code> و<code>JwtTokenGenerator</code>. إجراءات الاجتماع: <code>setWhiteboardOpen(true)</code> / <code>setWhiteboardOpen(false)</code> / <code>toggleWhiteboard()</code>.</p>
+    <p>الأولوية الحالية: <code>join.initialWhiteboardOpen ?? ui.initialWhiteboardOpen ?? false</code>؛ explicit false يلغي true. لا تحتوي النسخة الحالية <code>configuration.whiteboard.openOnJoin</code>. العرض المدمج يمرر roomId/identity/name/onClose فقط؛ خصائص config وcanEdit وtheme وlang وcontroller تخص العرض المستقل ولا تمرر تلقائياً.</p>
+    <p>توقيع السبورة ومفاتيح API/defaults مشحونة ومرئية للعميل؛ ليست أسراراً محمية بالـ facade. لا تنسخ القيم الفعلية، واجعل التفويض على الخادم.</p>
     <p class="yellow">إذا احتاج التطبيق إلى import من أداة داخلية أو media dependency، فهناك كسر في الـ facade يجب إصلاحه داخل Qriib Meet.</p>
   </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 5</span></div></section>
 
   <section class="page"><div class="orb a"></div><div class="orb c"></div><div class="content">
     <div class="eyebrow">05 — واجهة المطوّر</div>
+    <p>الانتقال: <code>package:qriib_meet/qriib_meet.dart</code> ← <code>package:qriib_meet/qriib_meet.dart</code>. اسم الحزمة والهوية native تغيرا؛ أسماء Dart من عائلة <code>QriibMeet*</code> باقية. أعد توليد تسجيل plugins والبناء؛ اسم ملف هذه الوثيقة باقٍ.</p>
     <h2>الاستخدام يبدأ <strong>بـ import واحد</strong></h2>
     <div class="code"><span class="key">import</span> <span class="value">'package:qriib_meet/qriib_meet.dart'</span>;
 
@@ -132,7 +136,8 @@
   baseUrl: <span class="value">'https://api.qriib.dev'</span>,
 );</div>
     <p>الـ client ينشأ مرة واحدة في service أو controller أو state يملكه التطبيق، ثم ينفذ:</p>
-    <div class="grid"><div class="card"><h3><code>qriib.rooms</code></h3><p>عمليات الغرف. النتيجة الخام هي <code>Map&lt;String, dynamic&gt;</code> لأن شكل الاستجابة مصدره API.</p></div><div class="card"><h3><code>qriib.meetings</code></h3><p>نقطة فتح الاجتماع. تستقبل فقط <code>BuildContext</code> و<code>finalLink</code> حديثاً.</p></div></div>
+    <div class="grid"><div class="card"><h3><code>qriib.rooms</code></h3><p>عمليات الغرف. النتيجة الخام هي <code>Map&lt;String, dynamic&gt;</code> لأن شكل الاستجابة مصدره API.</p></div><div class="card"><h3><code>qriib.meetings</code></h3><p>نقطة فتح الاجتماع. تتطلب <code>BuildContext</code> و<code>finalLink</code> حديثاً، وتقبل خيارات إضافية منها <code>audioOnly</code> و<code>initialWhiteboardOpen</code>.</p></div></div>
+    <p>المسار الموصى به للتطبيق: backend يصدر رابطاً حديثاً ثم <code>await QriibMeetings().join(context: context, finalLink: freshLink, audioOnly: false)</code> بلا management credentials. أبقِ مفاتيح الإدارة والتوقيع على backend؛ متغيرات البيئة وobfuscation لا تحمي سراً داخل العميل.</p>
     <p class="muted">في نهاية عمر الـ owner: استدعِ <code>qriib.close()</code> لإغلاق عميل HTTP الذي أنشأه الـ package.</p>
   </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 6</span></div></section>
 
@@ -142,33 +147,42 @@
     <div class="flow"><div class="step"><strong>1. Create</strong><span>أنشئ Quick Audio أو Video مع project، client room ID، metadata.</span></div><div class="arrow">←</div><div class="step"><strong>2. Validate</strong><span>تأكد أن response يحتوي على final_link نصي غير فارغ.</span></div><div class="arrow">←</div><div class="step"><strong>3. Join</strong><span>مرّر final_link كما هو إلى qriib.meetings.join.</span></div></div>
     <div class="code"><span class="key">final</span> response = <span class="key">await</span> qriib.rooms.createQuickVideoRoom(
   projectId: <span class="value">'PROJECT_ID'</span>,
-  clientRoomId: <span class="value">'support-123'</span>,
-  metadata: <span class="key">const</span> V4RoomMetadata(roomTitle: <span class="value">'Support call'</span>),
+  clientRoomId: newClientRoomId(),
+  metadata: <span class="key">const</span> QriibRoomMetadata(roomTitle: <span class="value">'Support call'</span>),
 );
 
-<span class="key">final</span> finalLink = response[<span class="value">'final_link'</span>];
-<span class="key">if</span> (finalLink <span class="key">is not</span> String || finalLink.isEmpty) {
+<span class="key">final</span> finalLink = finalLinkFromResponse(response);
+<span class="key">if</span> (finalLink == null) {
   <span class="key">throw const</span> QriibMeetException(<span class="value">'The room response has no meeting link.'</span>);
 }
-<span class="key">await</span> qriib.meetings.join(context: context, finalLink: finalLink);</div>
+<span class="key">if</span> (!context.mounted) return;
+<span class="key">await</span> qriib.meetings.join(
+  context: context, finalLink: finalLink,
+  roomId: roomIdFromResponse(response), audioOnly: false,
+);</div>
   </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 7</span></div></section>
 
   <section class="page"><div class="orb c"></div><div class="orb b"></div><div class="content">
     <div class="eyebrow">07 — Existing room flow</div>
     <h2>الانضمام لغرفة موجودة</h2>
-    <div class="flow"><div class="step"><strong>1. User identity</strong><span>ابنِ V4UserInfo بالاسم والدور وحالة admin/hidden عند الحاجة.</span></div><div class="arrow">←</div><div class="step"><strong>2. join_room</strong><span>أرسل room_id وuser_info إلى API.</span></div><div class="arrow">←</div><div class="step"><strong>3. final_link</strong><span>افتح الاجتماع باستخدام الرابط الذي يعود لهذا المستخدم.</span></div></div>
+    <div class="flow"><div class="step"><strong>1. User identity</strong><span>ابنِ QriibUserInfo بالاسم والدور وحالة admin/hidden عند الحاجة.</span></div><div class="arrow">←</div><div class="step"><strong>2. join_room</strong><span>أرسل room_id وuser_info إلى API.</span></div><div class="arrow">←</div><div class="step"><strong>3. final_link</strong><span>افتح الاجتماع باستخدام الرابط الذي يعود لهذا المستخدم.</span></div></div>
     <div class="quote">لا تستخدم رابط مدير أو مستخدم آخر. كل <b>final_link</b> مرتبط بصلاحيات وهوية من صدّره الخادم له.</div>
     <div class="code"><span class="key">final</span> joined = <span class="key">await</span> qriib.rooms.joinRoom(
   roomId: <span class="value">'ROOM_ID'</span>,
-  userInfo: <span class="key">const</span> V4UserInfo(
+  userInfo: <span class="key">const</span> QriibUserInfo(
     name: <span class="value">'Karim'</span>, role: <span class="value">'attendee'</span>, isAdmin: <span class="key">false</span>, isHidden: <span class="key">false</span>,
   ),
 );
-<span class="key">await</span> openMeetingFromResponse(context, joined);</div>
+<span class="key">final</span> link = finalLinkFromResponse(joined);
+<span class="key">if</span> (link == null) throw const QriibMeetException('Missing meeting link');
+<span class="key">if</span> (!context.mounted) return;
+<span class="key">await</span> qriib.meetings.join(context: context, finalLink: link,
+  roomId: roomIdFromResponse(joined) ?? 'ROOM_ID', audioOnly: false);</div>
   </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 8</span></div></section>
 
   <section class="page"><div class="orb a"></div><div class="orb b"></div><div class="content">
     <div class="eyebrow">08 — Scheduled room flow</div>
+    <p>للصوت الفوري: <code>createQuickAudioRoom</code> ثم <code>join(..., audioOnly: true)</code>. للصوت المجدول: <code>createScheduledAudioRoom</code> ثم <code>startScheduledRoom(roomId)</code> ثم الرابط من start أو join ثم <code>join(..., audioOnly: true)</code>. لا يُستنتج audioOnly تلقائياً من الرابط. استخرج room ID بواسطة helper واحتفظ به إذا غاب في استجابة البدء أو الدخول.</p>
     <h2>الجدولة ليست <strong>انضماماً</strong></h2>
     <div class="flow"><div class="step"><strong>1. Schedule</strong><span>createScheduled... ينشئ موعداً ويعيد room_id.</span></div><div class="arrow">←</div><div class="step warn"><strong>2. Start</strong><span>startScheduledRoom يفعّل الغرفة في وقتها أو عند البدء اليدوي.</span></div><div class="arrow">←</div><div class="step"><strong>3. Enter</strong><span>استخدم final_link من start أو join_room، ثم افتح الأداة.</span></div></div>
     <p>لا تحاول فتح <code>meetings.join</code> مباشرة بعد <code>createScheduledAudioRoom</code> أو <code>createScheduledVideoRoom</code>. استجابة الإنشاء تعني <b>تم الحجز</b>، لا تعني أن صلاحية اجتماع نشطة صدرت بالفعل.</p>
@@ -177,6 +191,13 @@
 
   <section class="page"><div class="orb c"></div><div class="orb b"></div><div class="content">
     <div class="eyebrow">09 — final_link contract</div>
+    <p>استخدم الدالة المصدرة <code>finalLinkFromResponse</code>: تختار <code>data</code> إن كانت Map وإلا أعلى response، وتعيد رابطاً trimmed غير فارغ أو null. هذا helper محلي للـ room ID بنفس قاعدة envelope:</p>
+    <div class="code">String? roomIdFromResponse(Map&lt;String, dynamic&gt; response) {
+  final payload = response['data'] is Map
+      ? Map&lt;String, dynamic&gt;.from(response['data'] as Map) : response;
+  final id = payload['room_id']?.toString().trim();
+  return id == null || id.isEmpty ? null : id;
+}</div>
     <h2>الرابط هو عقد دخول، <strong>ليس String عادي</strong></h2>
     <table><thead><tr><th>افعل</th><th>لا تفعل</th></tr></thead><tbody>
       <tr><td>مرّر الرابط كاملاً وحديثاً إلى <code>meetings.join</code>.</td><td>لا تمرر room_id أو invitation link مكانه.</td></tr>
@@ -189,9 +210,10 @@
 
   <section class="page"><div class="orb a"></div><div class="content">
     <div class="eyebrow">10 — lifecycle and navigation</div>
+    <p>End-for-all: مرر roomId غير فارغ بعد normalization. حارس UI الحالي هو <code>roomId != null</code> فقط، وليس فحص moderator. التنفيذ يحتاج project-signed transport وتفويض الخادم؛ <code>QriibMeetings()</code> المستقل لا يملك transport للإدارة.</p>
     <h2>من يملك شاشة الاجتماع؟</h2>
     <p><code>qriib.meetings.join</code> يدفع route كاملة تحتوي أداة الاجتماع. التطبيق يظل مالك الشاشة السابقة، والأداة تملك الشاشات الداخلية للجلسة.</p>
-    <div class="grid"><div class="card"><h3>Pre-join</h3><p>الأداة تعرض إعداد الكاميرا والمايك قبل الاتصال. رجوع المستخدم يغلق route ويعيده للشاشة المستضيفة.</p></div><div class="card"><h3>Connected room</h3><p>الأداة تدير الفيديو والصوت والمشاركين. التطبيق لا يتعامل مع Room أو tracks مباشرة.</p></div><div class="card"><h3>Leave / end</h3><p>بعد ترك الاجتماع أو قطع الغرفة، تغلق route ويُستدعى <code>onDisconnected</code> إن تم تمريره.</p></div><div class="card"><h3>Failure</h3><p>فشل الرابط أو الاتصال يعرض خطأ آمناً ولا يترك المستخدم داخل شاشة معلقة.</p></div></div>
+    <div class="grid"><div class="card"><h3>Pre-join</h3><p>لا توجد شاشة معاينة pre-join حالياً. تُحلل وصلة الدخول وتُطلب الصلاحيات ويُنشأ الاتصال وتُفعّل الوسائط المسموحة قبل دفع route؛ أخطاء هذه المرحلة تعود إلى المستدعي.</p></div><div class="card"><h3>Connected room</h3><p>الأداة تدير الفيديو والصوت والمشاركين. التطبيق لا يتعامل مع Room أو tracks مباشرة.</p></div><div class="card"><h3>Leave / end</h3><p>بعد ترك الاجتماع أو قطع الغرفة، تغلق route ويُستدعى <code>onDisconnected</code> إن تم تمريره.</p></div><div class="card"><h3>Failure</h3><p>فشل التحليل أو الاتصال قبل فتح route يرجع كخطأ للمستدعي؛ التطبيق مسؤول عن التقاطه وعرض رسالة آمنة.</p></div></div>
   </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 11</span></div></section>
 
   <section class="page"><div class="orb a"></div><div class="orb b"></div><div class="content">
@@ -208,6 +230,8 @@
 
   <section class="page"><div class="orb c"></div><div class="orb b"></div><div class="content">
     <div class="eyebrow">12 — platform readiness</div>
+    <p>المعلن في الحزمة: Dart 3.6 / Flutter 3.27، Android minSdk 21 وcompileSdk 34، iOS 13. لكن lock الحالي يحل webview_flutter 4.13.1 وandroid 4.12.0 وwkwebview 3.25.0: metadata المثبتة لنسختي المنصات تحتاج Dart 3.9 / Flutter 3.35، وAndroid minSdk 24 مع compileSdk من Flutter. إعلان Android 21 غير كافٍ لهذه الدقة.</p>
+    <p>WKWebView وflutter_webrtc 1.2.1 يعلنان iOS 13؛ الأخير يعتمد WebRTC-SDK 137.7151.04. هذا ليس إثباتاً لكفاية iOS 13 لكل pods ولا نجاح native build. تحقق من lock وmetadata كاملةً وابنِ واختبر على أجهزة فعلية.</p>
     <h2>قبل أن تظهر الكاميرا</h2>
     <div class="grid"><div class="card"><h3>Android manifest</h3><div class="code">&lt;uses-permission android:name=<span class="value">"android.permission.INTERNET"</span> /&gt;
 &lt;uses-permission android:name=<span class="value">"android.permission.CAMERA"</span> /&gt;
@@ -246,7 +270,7 @@
     <p><span class="number">1</span> التطبيق ينشئ <code>clientRoomId</code> فريداً مثل <code>ticket-9581</code>.</p>
     <p><span class="number">2</span> يستدعي <code>createQuickVideoRoom</code> مع metadata واضحة وعدد المشاركين.</p>
     <p><span class="number">3</span> API يعيد <code>final_link</code>؛ التطبيق يتحقق منه ثم يستدعي <code>meetings.join</code>.</p>
-    <p><span class="number">4</span> الأداة تعرض pre-join، ثم يختار المستخدم الكاميرا والمايك وينضم.</p>
+    <p><span class="number">4</span> يحلل SDK الرابط ويطلب الصلاحيات ويتصل أولاً، ثم يدفع route الاجتماع؛ لا تعرض النسخة الحالية pre-join preview.</p>
     <p><span class="number">5</span> عند leave أو end، تغلق شاشة الاجتماع ويعود التطبيق إلى تذكرة الدعم.</p>
     <div class="quote">لو أعاد API رسالة “Client room ID already exists”، فهذه رسالة business صحيحة. نعرضها للمطور أو المستخدم المناسب؛ لا نعيد محاولة الإنشاء بنفس المعرف في صمت.</div>
   </div><div class="footer"><span>منهجية Qriib Meet الهندسية</span><span>صفحة 16</span></div></section>

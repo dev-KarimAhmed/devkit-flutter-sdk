@@ -1,6 +1,6 @@
 Pod::Spec.new do |spec|
   spec.name = 'qriib_meet'
-  spec.version = '0.1.0'
+  spec.version = '0.2.1'
   spec.summary = 'Qriib Flutter room and meeting SDK.'
   spec.description = 'Qriib Flutter room and meeting SDK with embedded media support.'
   spec.homepage = 'https://qriib.dev'
