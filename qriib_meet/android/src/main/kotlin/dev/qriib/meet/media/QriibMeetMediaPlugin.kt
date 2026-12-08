@@ -12,12 +12,18 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ * Modified by Qriib.
  */
 
 package dev.qriib.meet.media
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.NonNull
+import androidx.core.content.ContextCompat
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
@@ -35,6 +41,7 @@ class QriibMeetMediaPlugin : FlutterPlugin, MethodCallHandler {
   private var audioProcessors = mutableMapOf<String, AudioProcessors>()
   private var flutterWebRTCPlugin = FlutterWebRTCPlugin.sharedSingleton
   private var binaryMessenger: BinaryMessenger? = null
+  private var appContext: Context? = null
 
   /// The MethodChannel that will the communication between Flutter and native Android
   ///
@@ -46,6 +53,52 @@ class QriibMeetMediaPlugin : FlutterPlugin, MethodCallHandler {
     channel = MethodChannel(flutterPluginBinding.binaryMessenger, "qriib_meet/media")
     channel.setMethodCallHandler(this)
     binaryMessenger = flutterPluginBinding.binaryMessenger
+    appContext = flutterPluginBinding.applicationContext
+  }
+
+  /**
+   * Starts the foreground service required before a MediaProjection-backed
+   * screen capture can be requested (Android 10+).
+   */
+  private fun handleStartScreenShareService(@NonNull result: Result) {
+    val context = appContext
+    if (context == null) {
+      result.error("NO_CONTEXT", "Plugin is not attached to an engine", null)
+      return
+    }
+    try {
+      // Reply only once the service is actually in the foreground so the
+      // capture that follows is accepted by the system; fall back after a
+      // short timeout so Dart is never left hanging.
+      val handler = Handler(Looper.getMainLooper())
+      var replied = false
+      val reply: (Boolean) -> Unit = { ok ->
+        if (!replied) {
+          replied = true
+          handler.removeCallbacksAndMessages(null)
+          result.success(ok)
+        }
+      }
+      QriibScreenShareService.onStarted = reply
+      handler.postDelayed({ reply(true) }, 3000)
+      ContextCompat.startForegroundService(
+        context,
+        Intent(context, QriibScreenShareService::class.java),
+      )
+    } catch (e: Exception) {
+      QriibScreenShareService.onStarted = null
+      result.error("SCREEN_SHARE_SERVICE_ERROR", e.message, null)
+    }
+  }
+
+  private fun handleStopScreenShareService(@NonNull result: Result) {
+    val context = appContext
+    if (context == null) {
+      result.error("NO_CONTEXT", "Plugin is not attached to an engine", null)
+      return
+    }
+    context.stopService(Intent(context, QriibScreenShareService::class.java))
+    result.success(null)
   }
 
   @SuppressLint("SuspiciousIndentation")
@@ -113,15 +166,15 @@ class QriibMeetMediaPlugin : FlutterPlugin, MethodCallHandler {
     audioProcessors[trackId]?.let { return it }
 
     // Create new AudioProcessors for this track
-    var audioTrack: LKAudioTrack? = null
+    var audioTrack: QriibAudioTrack? = null
 
     val localTrack = flutterWebRTCPlugin.getLocalTrack(trackId)
     if (localTrack != null) {
-      audioTrack = LKLocalAudioTrack(localTrack as LocalAudioTrack)
+      audioTrack = QriibLocalAudioTrack(localTrack as LocalAudioTrack)
     } else {
       val remoteTrack = flutterWebRTCPlugin.getRemoteTrack(trackId)
       if (remoteTrack != null) {
-        audioTrack = LKRemoteAudioTrack(remoteTrack as AudioTrack)
+        audioTrack = QriibRemoteAudioTrack(remoteTrack as AudioTrack)
       }
     }
 
@@ -228,6 +281,14 @@ class QriibMeetMediaPlugin : FlutterPlugin, MethodCallHandler {
         handleStopAudioRenderer(call, result)
       }
 
+      "startScreenShareService" -> {
+        handleStartScreenShareService(result)
+      }
+
+      "stopScreenShareService" -> {
+        handleStopScreenShareService(result)
+      }
+
       else -> {
         result.notImplemented()
       }
@@ -236,6 +297,7 @@ class QriibMeetMediaPlugin : FlutterPlugin, MethodCallHandler {
 
   override fun onDetachedFromEngine(@NonNull binding: FlutterPlugin.FlutterPluginBinding) {
     channel.setMethodCallHandler(null)
+    appContext = null
 
     // Cleanup all processors
     audioProcessors.values.forEach { it.cleanup() }

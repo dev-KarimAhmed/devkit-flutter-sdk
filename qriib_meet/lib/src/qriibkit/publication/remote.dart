@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -24,8 +25,8 @@ import '../events.dart';
 import '../extensions.dart';
 import '../logger.dart';
 import '../participant/remote.dart';
-import '../proto/livekit_models.pb.dart' as lk_models;
-import '../proto/livekit_rtc.pb.dart' as lk_rtc;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
+import '../proto/qriibkit_rtc.pb.dart' as qriibkitRtc;
 import '../track/local/local.dart';
 import '../track/remote/remote.dart';
 import '../track/remote/video.dart';
@@ -95,15 +96,16 @@ class RemoteTrackPublication<T extends RemoteTrack>
 
   // used to report renderer visibility to the server
   // and optimize
-  lk_rtc.UpdateTrackSettings? _lastSentTrackSettings;
+  qriibkitRtc.UpdateTrackSettings? _lastSentTrackSettings;
   Timer? _visibilityTimer;
 
-  Function(lk_rtc.UpdateTrackSettings)? _setPendingTrackSettingsUpdateRequest;
+  Function(qriibkitRtc.UpdateTrackSettings)?
+      _setPendingTrackSettingsUpdateRequest;
   Function? _cancelPendingTrackSettingsUpdateRequest;
 
   RemoteTrackPublication({
     required this.participant,
-    required lk_models.TrackInfo info,
+    required qriibkitModels.TrackInfo info,
     T? track,
   }) : super(info: info, track: track) {
     logger.fine('RemoteTrackPublication.init track: $track, info: $info');
@@ -125,7 +127,7 @@ class RemoteTrackPublication<T extends RemoteTrack>
 
   @internal
   @override
-  void updateFromInfo(lk_models.TrackInfo info) {
+  void updateFromInfo(qriibkitModels.TrackInfo info) {
     logger.fine(
         'RemoteTrackPublication.updateFromInfo sid: ${info.sid} muted: ${info.muted}');
     super.updateFromInfo(info);
@@ -144,7 +146,7 @@ class RemoteTrackPublication<T extends RemoteTrack>
 
     final videoTrack = track as VideoTrack;
 
-    final settings = lk_rtc.UpdateTrackSettings(
+    final settings = qriibkitRtc.UpdateTrackSettings(
       trackSids: [sid],
       disabled: true,
     );
@@ -185,7 +187,7 @@ class RemoteTrackPublication<T extends RemoteTrack>
   }
 
   void _sendPendingTrackSettingsUpdateRequest(
-      lk_rtc.UpdateTrackSettings settings) {
+      qriibkitRtc.UpdateTrackSettings settings) {
     logger.fine('[Visibility] Sending... ${settings.toProto3Json()}');
     participant.room.engine.signalClient.sendUpdateTrackSettings(settings);
   }
@@ -288,11 +290,11 @@ class RemoteTrackPublication<T extends RemoteTrack>
 
   void _sendUpdateSubscription({required bool subscribed}) {
     logger.fine('Sending update subscription... ${sid} ${subscribed}');
-    final participantTrack = lk_models.ParticipantTracks(
+    final participantTrack = qriibkitModels.ParticipantTracks(
       participantSid: participant.sid,
       trackSids: [sid],
     );
-    final subscription = lk_rtc.UpdateSubscription(
+    final subscription = qriibkitRtc.UpdateSubscription(
       participantTracks: [participantTrack],
       trackSids: [sid],
       subscribe: subscribed,
@@ -302,7 +304,7 @@ class RemoteTrackPublication<T extends RemoteTrack>
 
   @internal
   void sendUpdateTrackSettings() {
-    final settings = lk_rtc.UpdateTrackSettings(
+    final settings = qriibkitRtc.UpdateTrackSettings(
       trackSids: [sid],
       disabled: !_enabled,
     );

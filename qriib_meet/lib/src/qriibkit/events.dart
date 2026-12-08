@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -29,30 +30,30 @@ import 'types/participant_permissions.dart';
 import 'types/participant_state.dart' show ParticipantState;
 import 'types/transcription_segment.dart';
 
-/// Base type for all LiveKit events.
-mixin LiveKitEvent {
+/// Base type for all QriibKit events.
+mixin QriibKitEvent {
   /// Every event must provide a useful textual representation for logging.
   @override
   String toString();
 }
 
 /// Base type for all [Room] events.
-mixin RoomEvent implements LiveKitEvent {}
+mixin RoomEvent implements QriibKitEvent {}
 
 /// Base type for all [Participant] events.
-mixin ParticipantEvent implements LiveKitEvent {}
+mixin ParticipantEvent implements QriibKitEvent {}
 
 /// Base type for all [Track] events.
-mixin TrackEvent implements LiveKitEvent {}
+mixin TrackEvent implements QriibKitEvent {}
 
 /// Base type for all [Engine] events.
-mixin EngineEvent implements LiveKitEvent {}
+mixin EngineEvent implements QriibKitEvent {}
 
 /// Base type for all [SignalClient] events.
-mixin SignalEvent implements LiveKitEvent {}
+mixin SignalEvent implements QriibKitEvent {}
 
 /// Base type for internal-only events.
-mixin InternalEvent implements LiveKitEvent {}
+mixin InternalEvent implements QriibKitEvent {}
 
 class RoomConnectedEvent with RoomEvent {
   final Room room;
@@ -417,7 +418,7 @@ class ParticipantConnectionQualityUpdatedEvent
 }
 
 /// Data received from  [RemoteParticipant].
-/// Data packets provides the ability to use LiveKit to send/receive arbitrary
+/// Data packets provides the ability to use QriibKit to send/receive arbitrary
 /// payloads.
 /// Emitted by [Room] and [RemoteParticipant].
 class DataReceivedEvent with RoomEvent, ParticipantEvent {

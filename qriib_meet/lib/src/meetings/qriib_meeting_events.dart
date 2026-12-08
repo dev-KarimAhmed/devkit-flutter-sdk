@@ -1,166 +1,114 @@
-import 'qriib_meeting_models.dart';
+import 'dart:async';
 
-/// A meeting notification. New event types may be added in future releases.
-/// Events carry Qriib types only; no media-engine or protobuf objects escape.
-abstract class QriibMeetingEvent {
-  const QriibMeetingEvent();
+/// Origin of an event. Names match the media SDK and service wire protocols.
+enum QriibEventChannel { media, tool, chat, polls, renewal }
+
+/// An immutable event snapshot without engine objects. Transport credentials
+/// are omitted; application message/metadata payloads may still be sensitive.
+/// See doc/events-chat-renewal.md for names and payloads.
+class QriibMeetingEvent {
+  QriibMeetingEvent(this.channel, this.name,
+      [Map<String, Object?> data = const {}])
+      : data = freezeEventData(data) as Map<String, Object?>;
+
+  final QriibEventChannel channel;
+  final String name;
+  final Map<String, Object?> data;
+
+  @override
+  String toString() => 'QriibMeetingEvent(${channel.name}, $name)';
 }
 
-enum QriibMeetingConnectionPhase {
-  connecting,
-  connected,
-  reconnecting,
-  reconnected,
-  disconnected,
+Object? freezeEventData(Object? value) {
+  if (value is Map) {
+    return Map<String, Object?>.unmodifiable(value
+        .map((key, value) => MapEntry(key.toString(), freezeEventData(value))));
+  }
+  if (value is Iterable) {
+    return List<Object?>.unmodifiable(value.map(freezeEventData));
+  }
+  return value;
 }
 
-enum QriibMeetingDisconnectReason {
-  unknown,
-  clientInitiated,
-  duplicateIdentity,
-  serverShutdown,
-  participantRemoved,
-  roomDeleted,
-  stateMismatch,
-  joinFailure,
-  disconnected,
-  signalingConnectionFailure,
-  reconnectAttemptsExceeded,
+/// Values of meet_datamessage.proto. Numeric values are part of the protocol.
+enum QriibToolMessageType {
+  raiseHand(0),
+  lowerHand(1),
+  otherUserLowerHand(2),
+  fileUpload(3),
+  info(4),
+  alert(5),
+  sendChatMessages(6),
+  renewToken(7),
+  updateLockSettings(8),
+  userVisibilityChange(10),
+  externalMediaPlayer(11),
+  pollCreated(12),
+  newPollResponse(13),
+  pollClosed(14),
+  joinBreakoutRoom(15),
+  speechSubtitleText(16),
+  speechToken(17),
+  updateRoomMetadata(18),
+  chat(19),
+  sceneUpdate(20),
+  pointerUpdate(21),
+  pageChange(24),
+  analyticsData(26),
+  reclaimHost(27);
+
+  const QriibToolMessageType(this.wireValue);
+  final int wireValue;
+  static final _byCode = {for (final type in values) type.wireValue: type};
+  static QriibToolMessageType? fromWire(int value) => _byCode[value];
 }
 
-class QriibMeetingConnectionEvent extends QriibMeetingEvent {
-  const QriibMeetingConnectionEvent(this.phase, {this.reason});
-
-  final QriibMeetingConnectionPhase phase;
-  final QriibMeetingDisconnectReason? reason;
-}
-
-class QriibMeetingReconnectAttemptEvent extends QriibMeetingEvent {
-  const QriibMeetingReconnectAttemptEvent({
-    required this.attempt,
-    required this.maxAttempts,
-    required this.nextRetryDelay,
-  });
-
-  final int attempt;
-  final int maxAttempts;
-  final Duration nextRetryDelay;
-}
-
-/// Remote participant arrivals/departures after the initial room connection.
-/// Participants already present on joining are available in meeting state.
-class QriibParticipantPresenceEvent extends QriibMeetingEvent {
-  const QriibParticipantPresenceEvent({
-    required this.participantId,
-    required this.participantName,
-    required this.joined,
-  });
-
-  final String participantId;
-  final String participantName;
-  final bool joined;
-}
-
-enum QriibMeetingTrackSource {
-  unknown,
-  camera,
-  microphone,
-  screenShareVideo,
-  screenShareAudio,
-}
-
-enum QriibMeetingTrackChange { published, unpublished, muted, unmuted }
-
-/// Includes local and remote track changes; publication may precede playback.
-class QriibParticipantTrackEvent extends QriibMeetingEvent {
-  const QriibParticipantTrackEvent({
-    required this.participantId,
-    required this.isLocal,
-    required this.trackId,
-    required this.source,
-    required this.change,
-  });
-
-  final String participantId;
-  final bool isLocal;
-  final String trackId;
-  final QriibMeetingTrackSource source;
-  final QriibMeetingTrackChange change;
-}
-
-/// Application data from the media data channel. A null sender means the
-/// server sent the packet. The payload is copied and cannot be mutated.
-class QriibMeetingDataEvent extends QriibMeetingEvent {
-  QriibMeetingDataEvent({
-    required List<int> data,
-    this.participantId,
-    this.topic,
-  }) : data = List<int>.unmodifiable(data);
-
-  final List<int> data;
-  final String? participantId;
-  final String? topic;
-}
-
-class QriibRecordingChangedEvent extends QriibMeetingEvent {
-  const QriibRecordingChangedEvent(this.isRecording);
-
-  /// Server-reported status, not acceptance of a recording command.
-  final bool isRecording;
-}
-
-class QriibToolRenewalStatusEvent extends QriibMeetingEvent {
-  const QriibToolRenewalStatusEvent(this.status);
-
-  final QriibToolRenewalStatus status;
-}
-
-/// Emitted for every accepted renewal response, even consecutive renewals.
-/// Credentials are deliberately not exposed.
-class QriibToolTokenRenewedEvent extends QriibMeetingEvent {
-  const QriibToolTokenRenewedEvent();
-}
-
-enum QriibExternalMediaAction { play, pause, seekTo }
-
-/// A server command for the application's shared media player.
-/// Receiving this event does not create or control a player automatically.
-class QriibExternalMediaEvent extends QriibMeetingEvent {
-  const QriibExternalMediaEvent({
-    required this.action,
-    this.position,
-    this.fromUserId,
-  });
-
-  final QriibExternalMediaAction action;
-  final Duration? position;
-  final String? fromUserId;
-}
-
-/// A host-reclaim notification, not proof of permission for privileged APIs.
-class QriibHostReclaimedEvent extends QriibMeetingEvent {
-  const QriibHostReclaimedEvent({this.fromUserId, this.toUserId});
-
-  final String? fromUserId;
-  final String? toUserId;
-}
-
-/// Other messages from the explicitly configured tool WebSocket.
-/// Known specialized events are not also delivered as generic messages.
-/// Credential messages are withheld. Other payloads are application data and
-/// should not be logged indiscriminately.
+/// Includes unknown numeric types for forward compatibility. Credential event
+/// bodies (renewToken/speechToken) are deliberately omitted from public events.
 class QriibToolMessageEvent extends QriibMeetingEvent {
-  const QriibToolMessageEvent({
-    required this.type,
-    required this.typeName,
-    required this.message,
-    this.fromUserId,
-    this.toUserId,
-  });
+  QriibToolMessageEvent(
+      {required this.typeCode,
+      this.id = '',
+      this.fromUserId = '',
+      this.toUserId = '',
+      String? message})
+      : message = typeCode == 7 || typeCode == 17 ? null : message,
+        super(QriibEventChannel.tool,
+            QriibToolMessageType.fromWire(typeCode)?.name ?? 'unknown', {
+          'typeCode': typeCode,
+          'id': id,
+          'fromUserId': fromUserId,
+          'toUserId': toUserId,
+          if (typeCode != 7 && typeCode != 17) 'message': message,
+        });
 
-  final int type;
-  final String typeName;
-  final String message;
-  final String? fromUserId;
-  final String? toUserId;
+  final int typeCode;
+  final String id, fromUserId, toUserId;
+  final String? message;
+  QriibToolMessageType? get type => QriibToolMessageType.fromWire(typeCode);
+}
+
+/// Internal owner shared by join and its session. Callbacks run even before
+/// the session is ready; streams deliver subsequent events to subscribers.
+class MeetingEventHub {
+  MeetingEventHub([this.onEvent]);
+  final void Function(QriibMeetingEvent)? onEvent;
+  final _controller = StreamController<QriibMeetingEvent>.broadcast();
+  bool _closed = false;
+  Stream<QriibMeetingEvent> get stream => _controller.stream;
+  void add(QriibMeetingEvent event) {
+    if (_closed) return;
+    _controller.add(event);
+    try {
+      onEvent?.call(event);
+    } catch (_) {
+      // Application callbacks cannot interrupt transport or cleanup.
+    }
+  }
+
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    unawaited(_controller.close());
+  }
 }

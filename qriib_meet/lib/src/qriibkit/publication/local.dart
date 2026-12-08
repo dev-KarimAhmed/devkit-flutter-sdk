@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -14,8 +15,8 @@
 
 import '../options.dart';
 import '../participant/local.dart';
-import '../proto/livekit_models.pb.dart' as lk_models;
-import '../proto/livekit_rtc.pb.dart' as lk_rtc;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
+import '../proto/qriibkit_rtc.pb.dart' as qriibkitRtc;
 import '../track/local/local.dart';
 import 'track_publication.dart';
 
@@ -29,7 +30,7 @@ class LocalTrackPublication<T extends LocalTrack> extends TrackPublication<T> {
 
   LocalTrackPublication({
     required this.participant,
-    required lk_models.TrackInfo info,
+    required qriibkitModels.TrackInfo info,
     required T track,
   }) : super(info: info, track: track) {
     // register dispose func
@@ -47,8 +48,8 @@ class LocalTrackPublication<T extends LocalTrack> extends TrackPublication<T> {
   Future<void> unmute({bool stopOnMute = true}) async =>
       await track?.unmute(stopOnMute: stopOnMute);
 
-  lk_rtc.TrackPublishedResponse toPBTrackPublishedResponse() =>
-      lk_rtc.TrackPublishedResponse(
+  qriibkitRtc.TrackPublishedResponse toPBTrackPublishedResponse() =>
+      qriibkitRtc.TrackPublishedResponse(
         cid: track?.mediaStreamTrack.id,
         track: latestInfo,
       );

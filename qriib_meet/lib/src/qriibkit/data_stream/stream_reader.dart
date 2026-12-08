@@ -1,8 +1,9 @@
+// Modified by Qriib.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import '../proto/livekit_models.pb.dart' show DataStream_Chunk;
+import '../proto/qriibkit_models.pb.dart' show DataStream_Chunk;
 import '../types/data_stream.dart';
 import 'errors.dart';
 

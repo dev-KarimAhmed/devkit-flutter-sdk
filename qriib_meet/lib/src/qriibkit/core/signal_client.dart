@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -30,8 +31,8 @@ import '../internal/events.dart';
 import '../logger.dart';
 import '../managers/event.dart';
 import '../options.dart';
-import '../proto/livekit_models.pb.dart' as lk_models;
-import '../proto/livekit_rtc.pb.dart' as lk_rtc;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
+import '../proto/qriibkit_rtc.pb.dart' as qriibkitRtc;
 import '../support/disposable.dart';
 import '../support/platform.dart';
 import '../support/websocket.dart';
@@ -43,9 +44,10 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
   ConnectionState get connectionState => _connectionState;
 
   final WebSocketConnector _wsConnector;
-  LiveKitWebSocket? _ws;
+  QriibKitWebSocket? _ws;
+  int _socketGeneration = 0;
 
-  final _queue = Queue<lk_rtc.SignalRequest>();
+  final _queue = Queue<qriibkitRtc.SignalRequest>();
   Duration? _pingTimeoutDuration;
   Timer? _pingTimeoutTimer;
 
@@ -62,7 +64,7 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
 
   Future<bool> networkIsAvailable() async {
     // Skip check for web or flutter test
-    if (kIsWeb || lkPlatformIsTest()) {
+    if (kIsWeb || qriibKitPlatformIsTest()) {
       return true;
     }
     _connectivityResult = await Connectivity().checkConnectivity();
@@ -80,7 +82,7 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
       await cleanUp();
       await events.cancelAll();
       await events.dispose();
-      if (!kIsWeb && !lkPlatformIsTest()) {
+      if (!kIsWeb && !qriibKitPlatformIsTest()) {
         await _connectivitySubscription?.cancel();
         _connectivitySubscription = null;
       }
@@ -95,9 +97,23 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
     required RoomOptions roomOptions,
     bool reconnect = false,
   }) async {
-    if (!kIsWeb && !lkPlatformIsTest()) {
-      _connectivityResult = await Connectivity().checkConnectivity();
-      await _connectivitySubscription?.cancel();
+    // A cleanup or a newer connect invalidates every asynchronous step below.
+    final cleanup = _cleanUp(notify: false, preserveQueue: reconnect);
+    final generation = _socketGeneration;
+    await cleanup;
+    if (generation != _socketGeneration) throw StateError('Connect cancelled');
+    if (!kIsWeb && !qriibKitPlatformIsTest()) {
+      final result = await Connectivity().checkConnectivity();
+      if (generation != _socketGeneration) {
+        throw StateError('Connect cancelled');
+      }
+      final oldSubscription = _connectivitySubscription;
+      _connectivitySubscription = null;
+      await oldSubscription?.cancel();
+      if (generation != _socketGeneration) {
+        throw StateError('Connect cancelled');
+      }
+      _connectivityResult = result;
       _connectivitySubscription = Connectivity()
           .onConnectivityChanged
           .listen((List<ConnectivityResult> result) {
@@ -132,8 +148,11 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
       sid: reconnect ? participantSid : null,
     );
 
-    logger.fine('SignalClient connecting with url: $rtcUri');
+    logger.fine(
+      'SignalClient connecting to ${qriibKitUriOriginForLog(rtcUri)}',
+    );
 
+    if (generation != _socketGeneration) throw StateError('Connect cancelled');
     try {
       if (reconnect == true) {
         _connectionState = ConnectionState.reconnecting;
@@ -142,26 +161,44 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
         _connectionState = ConnectionState.connecting;
         events.emit(const SignalConnectingEvent());
       }
-      // Clean up existing socket
-      await cleanUp();
       // Attempt to connect
       var future = _wsConnector(
         rtcUri,
         options: WebSocketEventHandlers(
-          onData: _onSocketData,
-          onDispose: _onSocketDispose,
-          onError: _onSocketError,
+          onData: (data) {
+            if (generation == _socketGeneration) _onSocketData(data);
+          },
+          onDispose: () {
+            if (generation == _socketGeneration) _onSocketDispose();
+          },
+          onError: (error) {
+            if (generation == _socketGeneration) _onSocketError(error);
+          },
         ),
         headers: {
           'Authorization': 'Bearer $token',
         },
       );
-      future = future.timeout(connectOptions.timeouts.connection);
-      _ws = await future;
+      future = future.then((socket) async {
+        if (generation != _socketGeneration) {
+          await socket.dispose();
+          throw StateError('Connect cancelled');
+        }
+        return socket;
+      });
+      final socket = await future.timeout(connectOptions.timeouts.connection);
+      if (generation != _socketGeneration) {
+        await socket.dispose();
+        throw StateError('Connect cancelled');
+      }
+      _ws = socket;
       // Successful connection
       _connectionState = ConnectionState.connected;
       events.emit(const SignalConnectedEvent());
     } catch (socketError) {
+      if (generation != _socketGeneration) rethrow;
+      final failedGeneration = ++_socketGeneration;
+      _connectionState = ConnectionState.disconnected;
       // Skip validation if reconnect mode
       if (reconnect) rethrow;
 
@@ -185,44 +222,62 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
           },
         );
         if (validateResponse.statusCode != 200) {
-          finalError = ConnectException(validateResponse.body,
+          finalError = ConnectException(
+              'QriibKit signal validation failed '
+              '(status ${validateResponse.statusCode})',
               reason: validateResponse.statusCode >= 400
                   ? ConnectionErrorReason.NotAllowed
                   : ConnectionErrorReason.InternalError,
               statusCode: validateResponse.statusCode);
         }
-      } catch (error) {
-        if (socketError.runtimeType != error.runtimeType) {
-          finalError = error;
-        }
+      } catch (_) {
+        // Validation requests include the access token in both the query and
+        // authorization header. Do not surface transport errors that may echo
+        // either value in their message.
+        finalError = ConnectException(
+          'QriibKit signal validation failed',
+          reason: ConnectionErrorReason.InternalError,
+        );
       } finally {
-        events.emit(SignalDisconnectedEvent(
-            reason: DisconnectReason.signalingConnectionFailure));
+        if (failedGeneration == _socketGeneration) {
+          events.emit(SignalDisconnectedEvent(
+              reason: DisconnectReason.signalingConnectionFailure));
+        }
         throw finalError;
       }
     }
   }
 
   Future<void> sendLeave() async {
-    _sendRequest(lk_rtc.SignalRequest(
-        leave: lk_rtc.LeaveRequest(
+    _sendRequest(qriibkitRtc.SignalRequest(
+        leave: qriibkitRtc.LeaveRequest(
             canReconnect: false,
-            reason: lk_models.DisconnectReason.CLIENT_INITIATED)));
+            reason: qriibkitModels.DisconnectReason.CLIENT_INITIATED)));
   }
 
   // resets internal state to a re-usable state
   @internal
-  Future<void> cleanUp() async {
+  Future<void> cleanUp({bool notify = true}) => _cleanUp(notify: notify);
+
+  Future<void> _cleanUp(
+      {required bool notify, bool preserveQueue = false}) async {
     logger.fine('[${objectId}] cleanUp()');
+    final wasConnected = _connectionState == ConnectionState.connected;
+    ++_socketGeneration;
     _connectionState = ConnectionState.disconnected;
-    await _ws?.dispose();
+    final socket = _ws;
     _ws = null;
-    _queue.clear();
+    if (!preserveQueue) _queue.clear();
     _clearPingInterval();
+    if (notify && wasConnected && socket != null && !isDisposed) {
+      events
+          .emit(SignalDisconnectedEvent(reason: DisconnectReason.disconnected));
+    }
+    await socket?.dispose();
   }
 
   void _sendRequest(
-    lk_rtc.SignalRequest req, {
+    qriibkitRtc.SignalRequest req, {
     bool enqueueIfReconnecting = true,
   }) {
     if (isDisposed) {
@@ -248,10 +303,10 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
 
   Future<void> _onSocketData(dynamic message) async {
     if (message is! List<int>) return;
-    final msg = lk_rtc.SignalResponse.fromBuffer(message);
+    final msg = qriibkitRtc.SignalResponse.fromBuffer(message);
 
     switch (msg.whichMessage()) {
-      case lk_rtc.SignalResponse_Message.join:
+      case qriibkitRtc.SignalResponse_Message.join:
         if (msg.join.pingTimeout > 0) {
           _pingTimeoutDuration = Duration(seconds: msg.join.pingTimeout);
           _pingIntervalDuration = Duration(seconds: msg.join.pingInterval);
@@ -262,65 +317,65 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
         participantSid = msg.join.participant.sid;
         events.emit(SignalJoinResponseEvent(response: msg.join));
         break;
-      case lk_rtc.SignalResponse_Message.answer:
+      case qriibkitRtc.SignalResponse_Message.answer:
         events.emit(SignalAnswerEvent(sd: msg.answer.toSDKType()));
         break;
-      case lk_rtc.SignalResponse_Message.offer:
+      case qriibkitRtc.SignalResponse_Message.offer:
         events.emit(SignalOfferEvent(sd: msg.offer.toSDKType()));
         break;
-      case lk_rtc.SignalResponse_Message.trickle:
+      case qriibkitRtc.SignalResponse_Message.trickle:
         events.emit(SignalTrickleEvent(
           candidate: RTCIceCandidateExt.fromJson(msg.trickle.candidateInit),
           target: msg.trickle.target,
         ));
         break;
-      case lk_rtc.SignalResponse_Message.update:
+      case qriibkitRtc.SignalResponse_Message.update:
         events.emit(SignalParticipantUpdateEvent(
             participants: msg.update.participants));
         break;
-      case lk_rtc.SignalResponse_Message.trackPublished:
+      case qriibkitRtc.SignalResponse_Message.trackPublished:
         events.emit(SignalLocalTrackPublishedEvent(
           cid: msg.trackPublished.cid,
           track: msg.trackPublished.track,
         ));
         break;
-      case lk_rtc.SignalResponse_Message.trackUnpublished:
+      case qriibkitRtc.SignalResponse_Message.trackUnpublished:
         events.emit(SignalTrackUnpublishedEvent(
           trackSid: msg.trackUnpublished.trackSid,
         ));
         break;
-      case lk_rtc.SignalResponse_Message.trackSubscribed:
+      case qriibkitRtc.SignalResponse_Message.trackSubscribed:
         events.emit(SignalLocalTrackSubscribedEvent(
           trackSid: msg.trackSubscribed.trackSid,
         ));
         break;
-      case lk_rtc.SignalResponse_Message.speakersChanged:
+      case qriibkitRtc.SignalResponse_Message.speakersChanged:
         events.emit(
             SignalSpeakersChangedEvent(speakers: msg.speakersChanged.speakers));
         break;
-      case lk_rtc.SignalResponse_Message.roomUpdate:
+      case qriibkitRtc.SignalResponse_Message.roomUpdate:
         events.emit(SignalRoomUpdateEvent(room: msg.roomUpdate.room));
         break;
-      case lk_rtc.SignalResponse_Message.connectionQuality:
+      case qriibkitRtc.SignalResponse_Message.connectionQuality:
         events.emit(SignalConnectionQualityUpdateEvent(
           updates: msg.connectionQuality.updates,
         ));
         break;
-      case lk_rtc.SignalResponse_Message.leave:
+      case qriibkitRtc.SignalResponse_Message.leave:
         events.emit(SignalLeaveEvent(request: msg.leave));
         break;
-      case lk_rtc.SignalResponse_Message.mute:
+      case qriibkitRtc.SignalResponse_Message.mute:
         events.emit(SignalRemoteMuteTrackEvent(
           sid: msg.mute.sid,
           muted: msg.mute.muted,
         ));
         break;
-      case lk_rtc.SignalResponse_Message.streamStateUpdate:
+      case qriibkitRtc.SignalResponse_Message.streamStateUpdate:
         events.emit(SignalStreamStateUpdatedEvent(
           updates: msg.streamStateUpdate.streamStates,
         ));
         break;
-      case lk_rtc.SignalResponse_Message.subscribedQualityUpdate:
+      case qriibkitRtc.SignalResponse_Message.subscribedQualityUpdate:
         events.emit(SignalSubscribedQualityUpdatedEvent(
           trackSid: msg.subscribedQualityUpdate.trackSid,
           // ignore: deprecated_member_use_from_same_package
@@ -328,24 +383,24 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
           subscribedCodecs: msg.subscribedQualityUpdate.subscribedCodecs,
         ));
         break;
-      case lk_rtc.SignalResponse_Message.subscriptionPermissionUpdate:
+      case qriibkitRtc.SignalResponse_Message.subscriptionPermissionUpdate:
         events.emit(SignalSubscriptionPermissionUpdateEvent(
           participantSid: msg.subscriptionPermissionUpdate.participantSid,
           trackSid: msg.subscriptionPermissionUpdate.trackSid,
           allowed: msg.subscriptionPermissionUpdate.allowed,
         ));
         break;
-      case lk_rtc.SignalResponse_Message.refreshToken:
+      case qriibkitRtc.SignalResponse_Message.refreshToken:
         events.emit(SignalTokenUpdatedEvent(token: msg.refreshToken));
         break;
-      case lk_rtc.SignalResponse_Message.notSet:
+      case qriibkitRtc.SignalResponse_Message.notSet:
         logger.info('signal message not set');
         break;
-      case lk_rtc.SignalResponse_Message.pong:
+      case qriibkitRtc.SignalResponse_Message.pong:
         _pingCount++;
         _resetPingTimeout();
         break;
-      case lk_rtc.SignalResponse_Message.reconnect:
+      case qriibkitRtc.SignalResponse_Message.reconnect:
         events.emit(SignalReconnectResponseEvent(response: msg.reconnect));
         break;
       default:
@@ -354,7 +409,7 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
   }
 
   void _onSocketError(dynamic error) {
-    logger.warning('received websocket error $error');
+    logger.warning('received websocket error');
   }
 
   void _onSocketDispose() {
@@ -368,7 +423,7 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
   }
 
   void _sendPing() {
-    _sendRequest(lk_rtc.SignalRequest()
+    _sendRequest(qriibkitRtc.SignalRequest()
       ..ping = Int64(DateTime.timestamp().millisecondsSinceEpoch));
   }
 
@@ -412,22 +467,22 @@ class SignalClient extends Disposable with EventsEmittable<SignalEvent> {
 extension SignalClientRequests on SignalClient {
   @internal
   void sendOffer(rtc.RTCSessionDescription offer) =>
-      _sendRequest(lk_rtc.SignalRequest(
+      _sendRequest(qriibkitRtc.SignalRequest(
         offer: offer.toPBType(),
       ));
 
   @internal
   void sendAnswer(rtc.RTCSessionDescription answer) =>
-      _sendRequest(lk_rtc.SignalRequest(
+      _sendRequest(qriibkitRtc.SignalRequest(
         answer: answer.toPBType(),
       ));
 
   @internal
   void sendIceCandidate(
-          rtc.RTCIceCandidate candidate, lk_rtc.SignalTarget target) =>
+          rtc.RTCIceCandidate candidate, qriibkitRtc.SignalTarget target) =>
       _sendRequest(
-        lk_rtc.SignalRequest(
-          trickle: lk_rtc.TrickleRequest(
+        qriibkitRtc.SignalRequest(
+          trickle: qriibkitRtc.TrickleRequest(
             candidateInit: candidate.toJson(),
             target: target,
           ),
@@ -436,65 +491,66 @@ extension SignalClientRequests on SignalClient {
 
   @internal
   void sendMuteTrack(String trackSid, bool muted) =>
-      _sendRequest(lk_rtc.SignalRequest(
-        mute: lk_rtc.MuteTrackRequest(
+      _sendRequest(qriibkitRtc.SignalRequest(
+        mute: qriibkitRtc.MuteTrackRequest(
           sid: trackSid,
           muted: muted,
         ),
       ));
 
   @internal
-  void sendAddTrack(lk_rtc.AddTrackRequest req) =>
-      _sendRequest(lk_rtc.SignalRequest(
+  void sendAddTrack(qriibkitRtc.AddTrackRequest req) =>
+      _sendRequest(qriibkitRtc.SignalRequest(
         addTrack: req,
       ));
 
   @internal
-  void sendUpdateLocalMetadata(lk_rtc.UpdateParticipantMetadata metadata) =>
-      _sendRequest(lk_rtc.SignalRequest(
+  void sendUpdateLocalMetadata(
+          qriibkitRtc.UpdateParticipantMetadata metadata) =>
+      _sendRequest(qriibkitRtc.SignalRequest(
         updateMetadata: metadata,
       ));
 
   @internal
-  void sendUpdateTrackSettings(lk_rtc.UpdateTrackSettings settings) =>
-      _sendRequest(lk_rtc.SignalRequest(
+  void sendUpdateTrackSettings(qriibkitRtc.UpdateTrackSettings settings) =>
+      _sendRequest(qriibkitRtc.SignalRequest(
         trackSetting: settings,
       ));
 
   @internal
-  void sendUpdateSubscription(lk_rtc.UpdateSubscription subscription) =>
-      _sendRequest(lk_rtc.SignalRequest(
+  void sendUpdateSubscription(qriibkitRtc.UpdateSubscription subscription) =>
+      _sendRequest(qriibkitRtc.SignalRequest(
         subscription: subscription,
       ));
 
   @internal
   void sendUpdateSubscriptionPermissions({
     required bool allParticipants,
-    required Iterable<lk_rtc.TrackPermission> trackPermissions,
+    required Iterable<qriibkitRtc.TrackPermission> trackPermissions,
   }) =>
-      _sendRequest(lk_rtc.SignalRequest(
-        subscriptionPermission: lk_rtc.SubscriptionPermission(
+      _sendRequest(qriibkitRtc.SignalRequest(
+        subscriptionPermission: qriibkitRtc.SubscriptionPermission(
           allParticipants: allParticipants,
           trackPermissions: trackPermissions,
         ),
       ));
 
   @internal
-  void sendLeave() => _sendRequest(lk_rtc.SignalRequest(
-        leave: lk_rtc.LeaveRequest(),
+  void sendLeave() => _sendRequest(qriibkitRtc.SignalRequest(
+        leave: qriibkitRtc.LeaveRequest(),
       ));
 
   @internal
   void sendSyncState({
-    required lk_rtc.SessionDescription? answer,
-    required lk_rtc.UpdateSubscription subscription,
-    required Iterable<lk_rtc.TrackPublishedResponse>? publishTracks,
-    required Iterable<lk_rtc.DataChannelInfo>? dataChannelInfo,
+    required qriibkitRtc.SessionDescription? answer,
+    required qriibkitRtc.UpdateSubscription subscription,
+    required Iterable<qriibkitRtc.TrackPublishedResponse>? publishTracks,
+    required Iterable<qriibkitRtc.DataChannelInfo>? dataChannelInfo,
     required List<String> trackSidsDisabled,
-    List<lk_rtc.DataChannelReceiveState>? dataChannelReceiveStates,
+    List<qriibkitRtc.DataChannelReceiveState>? dataChannelReceiveStates,
   }) =>
-      _sendRequest(lk_rtc.SignalRequest(
-        syncState: lk_rtc.SyncState(
+      _sendRequest(qriibkitRtc.SignalRequest(
+        syncState: qriibkitRtc.SyncState(
           answer: answer,
           subscription: subscription,
           publishTracks: publishTracks,
@@ -512,28 +568,28 @@ extension SignalClientRequests on SignalClient {
     bool? serverLeave,
     bool? switchCandidate,
   }) =>
-      _sendRequest(lk_rtc.SignalRequest(
-        simulate: lk_rtc.SimulateScenario(
+      _sendRequest(qriibkitRtc.SignalRequest(
+        simulate: qriibkitRtc.SimulateScenario(
           speakerUpdate: speakerUpdate,
           nodeFailure: nodeFailure,
           migration: migration,
           serverLeave: serverLeave,
           switchCandidateProtocol: (switchCandidate != null && switchCandidate)
-              ? lk_rtc.CandidateProtocol.TCP
+              ? qriibkitRtc.CandidateProtocol.TCP
               : null,
         ),
       ));
 }
 
 // private methods
-extension on lk_rtc.SignalRequest {
+extension on qriibkitRtc.SignalRequest {
   // returns if this request can be queued
   bool _canQueue() => ![
         // list of types that cannot be queued
-        lk_rtc.SignalRequest_Message.syncState,
-        lk_rtc.SignalRequest_Message.trickle,
-        lk_rtc.SignalRequest_Message.answer,
-        lk_rtc.SignalRequest_Message.simulate
+        qriibkitRtc.SignalRequest_Message.syncState,
+        qriibkitRtc.SignalRequest_Message.trickle,
+        qriibkitRtc.SignalRequest_Message.answer,
+        qriibkitRtc.SignalRequest_Message.simulate
       ].contains(whichMessage());
 }
 

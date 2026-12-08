@@ -1,4 +1,5 @@
 // Copyright 2025 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import '../proto/livekit_models.pb.dart' as lk_models;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
 
 /// Represents the state of a participant in the room.
 enum ParticipantState {
@@ -32,12 +33,13 @@ enum ParticipantState {
   unknown,
 }
 
-extension ParticipantStateExt on lk_models.ParticipantInfo_State {
-  ParticipantState toLKType() => switch (this) {
-        lk_models.ParticipantInfo_State.JOINING => ParticipantState.joining,
-        lk_models.ParticipantInfo_State.JOINED => ParticipantState.joined,
-        lk_models.ParticipantInfo_State.ACTIVE => ParticipantState.active,
-        lk_models.ParticipantInfo_State.DISCONNECTED =>
+extension ParticipantStateExt on qriibkitModels.ParticipantInfo_State {
+  ParticipantState toQriibKitType() => switch (this) {
+        qriibkitModels.ParticipantInfo_State.JOINING =>
+          ParticipantState.joining,
+        qriibkitModels.ParticipantInfo_State.JOINED => ParticipantState.joined,
+        qriibkitModels.ParticipantInfo_State.ACTIVE => ParticipantState.active,
+        qriibkitModels.ParticipantInfo_State.DISCONNECTED =>
           ParticipantState.disconnected,
         _ => ParticipantState.unknown,
       };

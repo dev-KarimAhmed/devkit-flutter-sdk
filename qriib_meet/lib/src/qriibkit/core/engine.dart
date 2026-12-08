@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -17,6 +18,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' hide internal;
+import 'package:flutter/widgets.dart' hide ConnectionState;
 
 import 'package:collection/collection.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -33,12 +35,12 @@ import '../internal/types.dart';
 import '../logger.dart' show logger;
 import '../managers/event.dart';
 import '../options.dart';
-import '../proto/livekit_models.pb.dart' as lk_models;
-import '../proto/livekit_rtc.pb.dart' as lk_rtc;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
+import '../proto/qriibkit_rtc.pb.dart' as qriibkitRtc;
 import '../publication/local.dart';
 import '../support/disposable.dart';
 import '../support/platform.dart'
-    show lkPlatformIsTest, lkPlatformIs, PlatformType;
+    show qriibKitPlatformIsTest, qriibKitPlatformIs, PlatformType;
 import '../support/region_url_provider.dart';
 import '../support/websocket.dart';
 import '../track/local/local.dart';
@@ -65,7 +67,8 @@ const defaultRetryDelaysInMs = [
   maxRetryDelay,
 ];
 
-class Engine extends Disposable with EventsEmittable<EngineEvent> {
+class Engine extends Disposable
+    with EventsEmittable<EngineEvent>, WidgetsBindingObserver {
   static const _lossyDCLabel = '_lossy';
   static const _reliableDCLabel = '_reliable';
   final SignalClient signalClient;
@@ -98,7 +101,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
   // this is helpful to know if we need to restart ICE on the publisher connection
   bool _hasPublished = false;
 
-  lk_models.ClientConfiguration? _clientConfiguration;
+  qriibkitModels.ClientConfiguration? _clientConfiguration;
 
   // remember url and token for reconnect
   String? url;
@@ -124,14 +127,16 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
   int? reconnectAttempts;
 
   Timer? reconnectTimeout;
+  ClientDisconnectReason? _pendingReconnectReason;
+  Completer<void>? _connectivityWake;
+  bool _reconnectRequestedDuringAttempt = false;
   DateTime? reconnectStart;
 
   bool _isClosed = false;
 
   bool get isClosed => _isClosed;
 
-  bool get isPendingReconnect =>
-      reconnectStart != null && reconnectTimeout != null;
+  bool get isPendingReconnect => !_isClosed && _isReconnecting;
 
   final int _reconnectCount = defaultRetryDelaysInMs.length;
 
@@ -139,18 +144,18 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
 
   RegionUrlProvider? _regionUrlProvider;
 
-  lk_models.ServerInfo? _serverInfo;
+  qriibkitModels.ServerInfo? _serverInfo;
 
-  lk_models.ServerInfo? get serverInfo => _serverInfo;
+  qriibkitModels.ServerInfo? get serverInfo => _serverInfo;
 
   final Map<Reliability, bool> _dcBufferStatus = {
     Reliability.reliable: true,
     Reliability.lossy: false,
   };
 
-  List<lk_models.Codec>? _enabledPublishCodecs;
+  List<qriibkitModels.Codec>? _enabledPublishCodecs;
 
-  List<lk_models.Codec>? get enabledPublishCodecs => _enabledPublishCodecs;
+  List<qriibkitModels.Codec>? get enabledPublishCodecs => _enabledPublishCodecs;
 
   E2EEManager? _e2eeManager;
 
@@ -169,7 +174,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
   final TTLMap<String, int> _reliableReceivedState = TTLMap<String, int>(30000);
   bool _isReconnecting = false;
 
-  String? _reliableParticipantKey(lk_models.DataPacket packet) {
+  String? _reliableParticipantKey(qriibkitModels.DataPacket packet) {
     if (packet.hasParticipantSid() && packet.participantSid.isNotEmpty) {
       return packet.participantSid;
     }
@@ -197,7 +202,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
     SignalClient? signalClient,
     PeerConnectionCreate? peerConnectionCreate,
     E2EEManager? e2eeManager,
-  })  : signalClient = signalClient ?? SignalClient(LiveKitWebSocket.connect),
+  })  : signalClient = signalClient ?? SignalClient(QriibKitWebSocket.connect),
         _peerConnectionCreate =
             peerConnectionCreate ?? rtc.createPeerConnection,
         _e2eeManager = e2eeManager {
@@ -206,11 +211,15 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
       events.listen((event) => logger.fine('[EngineEvent] $objectId $event'));
     }
 
+    WidgetsFlutterBinding.ensureInitialized().addObserver(this);
     _setUpEngineListeners();
     _setUpSignalListeners();
 
     onDispose(() async {
+      WidgetsBinding.instance.removeObserver(this);
       _isClosed = true;
+      final wake = _connectivityWake;
+      if (wake != null && !wake.isCompleted) wake.complete();
       await cleanUp();
       await events.dispose();
       await _signalListener.dispose();
@@ -288,7 +297,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
     await subscriber?.dispose();
     subscriber = null;
 
-    await signalClient.cleanUp();
+    await signalClient.cleanUp(notify: false);
 
     fullReconnectOnNext = false;
     attemptingReconnect = false;
@@ -303,7 +312,8 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
   }
 
   @internal
-  Future<lk_models.TrackInfo> addTrack(lk_rtc.AddTrackRequest req) async {
+  Future<qriibkitModels.TrackInfo> addTrack(
+      qriibkitRtc.AddTrackRequest req) async {
     // send request to add track
     signalClient.sendAddTrack(req);
 
@@ -402,7 +412,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
 
   @internal
   Future<void> sendDataPacket(
-    lk_models.DataPacket packet, {
+    qriibkitModels.DataPacket packet, {
     Reliability reliability = Reliability.lossy,
   }) async {
     // Add sequence number for reliable packets
@@ -447,14 +457,14 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
           return;
         }
 
-        final encryptedPacket = lk_models.EncryptedPacket(
-          encryptionType: lk_models.Encryption_Type.GCM,
+        final encryptedPacket = qriibkitModels.EncryptedPacket(
+          encryptionType: qriibkitModels.Encryption_Type.GCM,
           encryptedValue: encryptedData.data,
           iv: encryptedData.iv,
           keyIndex: encryptedData.keyIndex,
         );
 
-        final dataToSend = lk_models.DataPacket(
+        final dataToSend = qriibkitModels.DataPacket(
           participantIdentity: packet.participantIdentity,
           kind: packet.kind,
           encryptedPacket: encryptedPacket,
@@ -508,7 +518,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
           rtc.RTCPeerConnectionState.RTCPeerConnectionStateConnecting) {
         await negotiate();
       }
-      if (!lkPlatformIsTest()) {
+      if (!qriibKitPlatformIsTest()) {
         logger.fine('Waiting for publisher to ice-connect...');
         await events.waitFor<EnginePublisherPeerStateUpdatedEvent>(
           filter: (event) => event.state.isConnected(),
@@ -518,35 +528,35 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
     }
   }
 
-  lk_models.EncryptedPacketPayload? asEncryptablePacket(
-      lk_models.DataPacket packet) {
+  qriibkitModels.EncryptedPacketPayload? asEncryptablePacket(
+      qriibkitModels.DataPacket packet) {
     if ([
-          lk_models.DataPacket_Value.sipDtmf,
-          lk_models.DataPacket_Value.metrics,
-          lk_models.DataPacket_Value.speaker,
-          lk_models.DataPacket_Value.transcription,
-          lk_models.DataPacket_Value.encryptedPacket
+          qriibkitModels.DataPacket_Value.sipDtmf,
+          qriibkitModels.DataPacket_Value.metrics,
+          qriibkitModels.DataPacket_Value.speaker,
+          qriibkitModels.DataPacket_Value.transcription,
+          qriibkitModels.DataPacket_Value.encryptedPacket
         ].contains(packet.whichValue()) ==
         false) {
       switch (packet.whichValue()) {
-        case lk_models.DataPacket_Value.user:
-          return lk_models.EncryptedPacketPayload(user: packet.user);
-        case lk_models.DataPacket_Value.rpcRequest:
-          return lk_models.EncryptedPacketPayload(
+        case qriibkitModels.DataPacket_Value.user:
+          return qriibkitModels.EncryptedPacketPayload(user: packet.user);
+        case qriibkitModels.DataPacket_Value.rpcRequest:
+          return qriibkitModels.EncryptedPacketPayload(
               rpcRequest: packet.rpcRequest);
-        case lk_models.DataPacket_Value.rpcResponse:
-          return lk_models.EncryptedPacketPayload(
+        case qriibkitModels.DataPacket_Value.rpcResponse:
+          return qriibkitModels.EncryptedPacketPayload(
               rpcResponse: packet.rpcResponse);
-        case lk_models.DataPacket_Value.rpcAck:
-          return lk_models.EncryptedPacketPayload(rpcAck: packet.rpcAck);
-        case lk_models.DataPacket_Value.streamHeader:
-          return lk_models.EncryptedPacketPayload(
+        case qriibkitModels.DataPacket_Value.rpcAck:
+          return qriibkitModels.EncryptedPacketPayload(rpcAck: packet.rpcAck);
+        case qriibkitModels.DataPacket_Value.streamHeader:
+          return qriibkitModels.EncryptedPacketPayload(
               streamHeader: packet.streamHeader);
-        case lk_models.DataPacket_Value.streamChunk:
-          return lk_models.EncryptedPacketPayload(
+        case qriibkitModels.DataPacket_Value.streamChunk:
+          return qriibkitModels.EncryptedPacketPayload(
               streamChunk: packet.streamChunk);
-        case lk_models.DataPacket_Value.streamTrailer:
-          return lk_models.EncryptedPacketPayload(
+        case qriibkitModels.DataPacket_Value.streamTrailer:
+          return qriibkitModels.EncryptedPacketPayload(
               streamTrailer: packet.streamTrailer);
         default:
           return null;
@@ -555,22 +565,23 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
     return null;
   }
 
-  lk_models.DataPacket asDataPacket(lk_models.EncryptedPacketPayload packet) {
+  qriibkitModels.DataPacket asDataPacket(
+      qriibkitModels.EncryptedPacketPayload packet) {
     switch (packet.whichValue()) {
-      case lk_models.EncryptedPacketPayload_Value.user:
-        return lk_models.DataPacket(user: packet.user);
-      case lk_models.EncryptedPacketPayload_Value.rpcRequest:
-        return lk_models.DataPacket(rpcRequest: packet.rpcRequest);
-      case lk_models.EncryptedPacketPayload_Value.rpcResponse:
-        return lk_models.DataPacket(rpcResponse: packet.rpcResponse);
-      case lk_models.EncryptedPacketPayload_Value.rpcAck:
-        return lk_models.DataPacket(rpcAck: packet.rpcAck);
-      case lk_models.EncryptedPacketPayload_Value.streamHeader:
-        return lk_models.DataPacket(streamHeader: packet.streamHeader);
-      case lk_models.EncryptedPacketPayload_Value.streamChunk:
-        return lk_models.DataPacket(streamChunk: packet.streamChunk);
-      case lk_models.EncryptedPacketPayload_Value.streamTrailer:
-        return lk_models.DataPacket(streamTrailer: packet.streamTrailer);
+      case qriibkitModels.EncryptedPacketPayload_Value.user:
+        return qriibkitModels.DataPacket(user: packet.user);
+      case qriibkitModels.EncryptedPacketPayload_Value.rpcRequest:
+        return qriibkitModels.DataPacket(rpcRequest: packet.rpcRequest);
+      case qriibkitModels.EncryptedPacketPayload_Value.rpcResponse:
+        return qriibkitModels.DataPacket(rpcResponse: packet.rpcResponse);
+      case qriibkitModels.EncryptedPacketPayload_Value.rpcAck:
+        return qriibkitModels.DataPacket(rpcAck: packet.rpcAck);
+      case qriibkitModels.EncryptedPacketPayload_Value.streamHeader:
+        return qriibkitModels.DataPacket(streamHeader: packet.streamHeader);
+      case qriibkitModels.EncryptedPacketPayload_Value.streamChunk:
+        return qriibkitModels.DataPacket(streamChunk: packet.streamChunk);
+      case qriibkitModels.EncryptedPacketPayload_Value.streamTrailer:
+        return qriibkitModels.DataPacket(streamTrailer: packet.streamTrailer);
       default:
         throw Exception(
             'Unknown encrypted packet type: ${packet.whichValue()}');
@@ -578,7 +589,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
   }
 
   Future<RTCConfiguration> _buildRtcConfiguration(
-      {required lk_models.ClientConfigSetting serverResponseForceRelay,
+      {required qriibkitModels.ClientConfigSetting serverResponseForceRelay,
       required List<RTCIceServer> serverProvidedIceServers}) async {
     // RTCConfiguration? config;
     RTCConfiguration rtcConfiguration = connectOptions.rtcConfiguration;
@@ -592,7 +603,8 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
     }
 
     // set forceRelay if server response is enabled
-    if (serverResponseForceRelay == lk_models.ClientConfigSetting.ENABLED) {
+    if (serverResponseForceRelay ==
+        qriibkitModels.ClientConfigSetting.ENABLED) {
       rtcConfiguration = rtcConfiguration.copyWith(
         iceTransportPolicy: RTCIceTransportPolicy.relay,
       );
@@ -615,7 +627,8 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
 
     publisher?.pc.onIceCandidate = (rtc.RTCIceCandidate candidate) {
       logger.fine('publisher onIceCandidate');
-      signalClient.sendIceCandidate(candidate, lk_rtc.SignalTarget.PUBLISHER);
+      signalClient.sendIceCandidate(
+          candidate, qriibkitRtc.SignalTarget.PUBLISHER);
     };
 
     publisher?.pc.onIceConnectionState =
@@ -628,7 +641,8 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
 
     subscriber?.pc.onIceCandidate = (rtc.RTCIceCandidate candidate) {
       logger.fine('subscriber onIceCandidate');
-      signalClient.sendIceCandidate(candidate, lk_rtc.SignalTarget.SUBSCRIBER);
+      signalClient.sendIceCandidate(
+          candidate, qriibkitRtc.SignalTarget.SUBSCRIBER);
     };
 
     subscriber?.pc.onIceConnectionState =
@@ -830,8 +844,8 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
       logger.warning('Data message is not binary');
       return;
     }
-    final dp = lk_models.DataPacket.fromBuffer(message.binary);
-    if (dp.whichValue() == lk_models.DataPacket_Value.encryptedPacket) {
+    final dp = qriibkitModels.DataPacket.fromBuffer(message.binary);
+    if (dp.whichValue() == qriibkitModels.DataPacket_Value.encryptedPacket) {
       if (_e2eeManager == null) {
         logger.warning('Received encrypted packet but E2EE not set up');
         return;
@@ -847,11 +861,12 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
         return;
       }
       final decryptedPacketPayload =
-          lk_models.EncryptedPacketPayload.fromBuffer(decryptedData);
+          qriibkitModels.EncryptedPacketPayload.fromBuffer(decryptedData);
       final newDp = asDataPacket(decryptedPacketPayload);
 
       // Handle sequence numbers for reliable packets (encrypted outer packet)
-      if (dp.kind == lk_models.DataPacket_Kind.RELIABLE && dp.hasSequence()) {
+      if (dp.kind == qriibkitModels.DataPacket_Kind.RELIABLE &&
+          dp.hasSequence()) {
         final participantKey = _reliableParticipantKey(dp);
         if (participantKey != null) {
           final sequence = dp.sequence;
@@ -874,10 +889,11 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
         ..destinationIdentities.addAll(dp.destinationIdentities);
 
       _emitDataPacket(newDp,
-          encryptionType: dp.encryptedPacket.encryptionType.toLkType());
+          encryptionType: dp.encryptedPacket.encryptionType.toQriibKitType());
     } else {
       // Handle sequence numbers for reliable packets (plaintext)
-      if (dp.kind == lk_models.DataPacket_Kind.RELIABLE && dp.hasSequence()) {
+      if (dp.kind == qriibkitModels.DataPacket_Kind.RELIABLE &&
+          dp.hasSequence()) {
         final participantKey = _reliableParticipantKey(dp);
         if (participantKey != null) {
           final sequence = dp.sequence;
@@ -898,51 +914,53 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
     }
   }
 
-  void _emitDataPacket(lk_models.DataPacket dp,
+  void _emitDataPacket(qriibkitModels.DataPacket dp,
       {EncryptionType encryptionType = EncryptionType.kNone}) {
-    if (dp.whichValue() == lk_models.DataPacket_Value.speaker) {
+    if (dp.whichValue() == qriibkitModels.DataPacket_Value.speaker) {
       // Speaker packet
       events.emit(EngineActiveSpeakersUpdateEvent(
         speakers: dp.speaker.speakers,
       ));
-    } else if (dp.whichValue() == lk_models.DataPacket_Value.user) {
+    } else if (dp.whichValue() == qriibkitModels.DataPacket_Value.user) {
       // User packet
       events.emit(EngineDataPacketReceivedEvent(
         packet: dp.user,
         kind: dp.kind,
         identity: dp.participantIdentity,
       ));
-    } else if (dp.whichValue() == lk_models.DataPacket_Value.transcription) {
+    } else if (dp.whichValue() ==
+        qriibkitModels.DataPacket_Value.transcription) {
       // Transcription packet
       events.emit(EngineTranscriptionReceivedEvent(
         transcription: dp.transcription,
         identity: dp.participantIdentity,
       ));
-    } else if (dp.whichValue() == lk_models.DataPacket_Value.sipDtmf) {
+    } else if (dp.whichValue() == qriibkitModels.DataPacket_Value.sipDtmf) {
       // SIP DTMF packet
       events.emit(EngineSipDtmfReceivedEvent(
         dtmf: dp.sipDtmf,
         identity: dp.participantIdentity,
       ));
-    } else if (dp.whichValue() == lk_models.DataPacket_Value.rpcRequest) {
+    } else if (dp.whichValue() == qriibkitModels.DataPacket_Value.rpcRequest) {
       // RPC Request
       events.emit(EngineRPCRequestReceivedEvent(
         request: dp.rpcRequest,
         identity: dp.participantIdentity,
       ));
-    } else if (dp.whichValue() == lk_models.DataPacket_Value.rpcResponse) {
+    } else if (dp.whichValue() == qriibkitModels.DataPacket_Value.rpcResponse) {
       // RPC Response
       events.emit(EngineRPCResponseReceivedEvent(
         response: dp.rpcResponse,
         identity: dp.participantIdentity,
       ));
-    } else if (dp.whichValue() == lk_models.DataPacket_Value.rpcAck) {
+    } else if (dp.whichValue() == qriibkitModels.DataPacket_Value.rpcAck) {
       // RPC Ack
       events.emit(EngineRPCAckReceivedEvent(
         ack: dp.rpcAck,
         identity: dp.participantIdentity,
       ));
-    } else if (dp.whichValue() == lk_models.DataPacket_Value.streamHeader) {
+    } else if (dp.whichValue() ==
+        qriibkitModels.DataPacket_Value.streamHeader) {
       // Data Stream Header
       events.emit(
         EngineDataStreamHeaderEvent(
@@ -951,7 +969,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
           encryptionType: encryptionType,
         ),
       );
-    } else if (dp.whichValue() == lk_models.DataPacket_Value.streamChunk) {
+    } else if (dp.whichValue() == qriibkitModels.DataPacket_Value.streamChunk) {
       // Data Stream Chunk
       events.emit(
         EngineDataStreamChunkEvent(
@@ -960,7 +978,8 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
           encryptionType: encryptionType,
         ),
       );
-    } else if (dp.whichValue() == lk_models.DataPacket_Value.streamTrailer) {
+    } else if (dp.whichValue() ==
+        qriibkitModels.DataPacket_Value.streamTrailer) {
       // Data Stream trailer
       events.emit(
         EngineDataStreamTrailerEvent(
@@ -974,12 +993,42 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
     }
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || _isClosed || !_isReconnecting) {
+      return;
+    }
+    final wake = _connectivityWake;
+    if (wake != null && !wake.isCompleted) wake.complete();
+    if (attemptingReconnect) return;
+    // Timers can be delayed while Android is suspended. Only expedite an
+    // already pending recovery, never reconnect a healthy or departed room.
+    if (reconnectTimeout != null) {
+      final reason =
+          _pendingReconnectReason ?? ClientDisconnectReason.reconnectRetry;
+      clearReconnectTimeout();
+      unawaited(attemptReconnect(reason));
+    }
+  }
+
   Future<void> handleReconnect(ClientDisconnectReason reason) async {
     if (_isClosed) {
       logger.fine('handleReconnect: engine is closed, skip');
       return;
     }
 
+    final requiresRestart = [
+      ClientDisconnectReason.leaveReconnect,
+      ClientDisconnectReason.negotiationFailed,
+      ClientDisconnectReason.peerConnectionFailed,
+    ].contains(reason);
+    if (requiresRestart) fullReconnectOnNext = true;
+    if (attemptingReconnect) {
+      _reconnectRequestedDuringAttempt = true;
+      return;
+    }
+    if (reconnectTimeout != null) return;
+    reconnectAttempts ??= 0;
     logger
         .info('onDisconnected state:${connectionState} reason:${reason.name}');
 
@@ -1016,7 +1065,9 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
     }
     logger.fine(
         'WebSocket reconnecting in $delay ms, retry times $reconnectAttempts');
+    _pendingReconnectReason = reason;
     reconnectTimeout = Timer(Duration(milliseconds: delay), () async {
+      reconnectTimeout = null;
       await attemptReconnect(reason);
     });
   }
@@ -1033,7 +1084,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
     }
 
     if (_clientConfiguration?.resumeConnection ==
-            lk_models.ClientConfigSetting.DISABLED ||
+            qriibkitModels.ClientConfigSetting.DISABLED ||
         [
           ClientDisconnectReason.leaveReconnect,
           ClientDisconnectReason.negotiationFailed,
@@ -1044,28 +1095,54 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
 
     try {
       attemptingReconnect = true;
+      _reconnectRequestedDuringAttempt = false;
 
-      if (await signalClient.networkIsAvailable() == false) {
-        logger.fine('no internet connection, waiting...');
-        await signalClient.events.waitFor<SignalConnectivityChangedEvent>(
-          duration: connectOptions.timeouts.connection * 10,
-          filter: (event) => !event.state.contains(ConnectivityResult.none),
-          onTimeout: () => throw ConnectException(
-              'attemptReconnect: Timed out waiting for SignalConnectivityChangedEvent',
-              reason: ConnectionErrorReason.Timeout),
+      final deadline =
+          DateTime.now().add(connectOptions.timeouts.connection * 10);
+      while (!_isClosed) {
+        final wake = Completer<void>();
+        _connectivityWake = wake;
+        final cancelConnectivity =
+            signalClient.events.on<SignalConnectivityChangedEvent>(
+          (event) {
+            if (event.state.isNotEmpty &&
+                !event.state.contains(ConnectivityResult.none) &&
+                !wake.isCompleted) {
+              wake.complete();
+            }
+          },
         );
+        try {
+          if (await signalClient.networkIsAvailable() || _isClosed) break;
+          final remaining = deadline.difference(DateTime.now());
+          if (remaining <= Duration.zero) {
+            throw TimeoutException('Waiting for connectivity');
+          }
+          await wake.future.timeout(remaining);
+        } finally {
+          if (identical(_connectivityWake, wake)) _connectivityWake = null;
+          await cancelConnectivity();
+        }
       }
 
+      if (_isClosed) return;
       if (fullReconnectOnNext) {
         await restartConnection();
       } else {
         await resumeConnection(reason);
       }
+      if (_isClosed) return;
+      if (_reconnectRequestedDuringAttempt) {
+        attemptingReconnect = false;
+        unawaited(handleReconnect(ClientDisconnectReason.reconnectRetry));
+        return;
+      }
       clearPendingReconnect();
       attemptingReconnect = false;
       _isReconnecting = false;
     } catch (e) {
-      reconnectAttempts = reconnectAttempts! + 1;
+      if (_isClosed) return;
+      reconnectAttempts = (reconnectAttempts ?? 0) + 1;
       bool recoverable = true;
       if (e is WebSocketException || e is MediaConnectException) {
         // cannot resume connection, need to do full reconnect
@@ -1077,6 +1154,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
       }
 
       if (recoverable) {
+        attemptingReconnect = false;
         unawaited(handleReconnect(ClientDisconnectReason.reconnectRetry));
       } else {
         logger.fine('attemptReconnect: disconnecting...');
@@ -1105,6 +1183,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
       roomOptions: roomOptions,
       reconnect: true,
     );
+    if (_isClosed) return;
 
     await events.waitFor<SignalReconnectedEvent>(
       duration: connectOptions.timeouts.connection,
@@ -1113,6 +1192,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
           reason: ConnectionErrorReason.Timeout),
     );
 
+    if (_isClosed) return;
     logger.fine('resumeConnection: reason: ${reason.name}');
 
     if (_hasPublished) {
@@ -1139,6 +1219,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
       logger.fine('resumeConnection: primary connected');
     }
 
+    if (_isClosed || _reconnectRequestedDuringAttempt) return;
     _isReconnecting = false;
     events.emit(const EngineResumedEvent());
   }
@@ -1153,7 +1234,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
       events.emit(const EngineFullRestartingEvent());
 
       if (signalClient.connectionState == ConnectionState.connected) {
-        await signalClient.cleanUp();
+        await signalClient.cleanUp(notify: false);
       }
 
       await publisher?.dispose();
@@ -1168,10 +1249,12 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
       _lossyDCPub = null;
 
       await _signalListener.cancelAll();
+      if (_isClosed) return;
 
       _signalListener = signalClient.createListener(synchronized: true);
       _setUpSignalListeners();
 
+      if (_isClosed) return;
       await connect(
         regionUrl ?? url!,
         token!,
@@ -1180,14 +1263,17 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
         fastConnectOptions: fastConnectOptions,
       );
 
+      if (_isClosed) return;
       if (_hasPublished) {
         await _publisherEnsureConnected();
       }
-      fullReconnectOnNext = false;
+      if (!_reconnectRequestedDuringAttempt) fullReconnectOnNext = false;
       _regionUrlProvider?.resetAttempts();
       events.emit(const EngineRestartedEvent());
     } catch (error) {
+      if (_isClosed) return;
       final nextRegionUrl = await _regionUrlProvider?.getNextBestRegionUrl();
+      if (_isClosed) return;
       if (nextRegionUrl != null) {
         await restartConnection(regionUrl: nextRegionUrl);
         return;
@@ -1201,19 +1287,19 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
 
   @internal
   void sendSyncState({
-    required lk_rtc.UpdateSubscription subscription,
-    required Iterable<lk_rtc.TrackPublishedResponse>? publishTracks,
+    required qriibkitRtc.UpdateSubscription subscription,
+    required Iterable<qriibkitRtc.TrackPublishedResponse>? publishTracks,
     required List<String> trackSidsDisabled,
   }) async {
     final previousAnswer =
         (await subscriber?.pc.getLocalDescription())?.toPBType();
 
     // Build data channel receive states for reliability
-    final dataChannelReceiveStates = <lk_rtc.DataChannelReceiveState>[];
+    final dataChannelReceiveStates = <qriibkitRtc.DataChannelReceiveState>[];
     for (final participantId in List.of(_reliableReceivedState.keys)) {
       final lastSequence = _reliableReceivedState.get(participantId);
       if (lastSequence != null) {
-        final receiveState = lk_rtc.DataChannelReceiveState();
+        final receiveState = qriibkitRtc.DataChannelReceiveState();
         receiveState.publisherSid = participantId;
         receiveState.lastSeq = lastSequence;
         dataChannelReceiveStates.add(receiveState);
@@ -1251,8 +1337,8 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
 
       logger.fine('onConnected subscriberPrimary: ${_subscriberPrimary}, '
           'serverVersion: ${event.response.serverVersion}, '
-          'iceServers: ${event.response.iceServers}, '
-          'forceRelay: $event.response.clientConfiguration.forceRelay');
+          'iceServers: ${event.response.iceServers.length}, '
+          'forceRelay: ${event.response.clientConfiguration.forceRelay}');
 
       final rtcConfiguration = await _buildRtcConfiguration(
           serverResponseForceRelay:
@@ -1285,8 +1371,8 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
       _clientConfiguration = event.response.clientConfiguration;
 
       logger.fine('Handle ReconnectResponse: '
-          'iceServers: ${event.response.iceServers}, '
-          'forceRelay: $event.response.clientConfiguration.forceRelay, '
+          'iceServers: ${event.response.iceServers.length}, '
+          'forceRelay: ${event.response.clientConfiguration.forceRelay}, '
           'lastMessageSeq: ${event.response.lastMessageSeq}');
 
       final rtcConfiguration = await _buildRtcConfiguration(
@@ -1310,7 +1396,7 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
     })
     ..on<SignalConnectedEvent>((event) async {
       logger.fine('Signal connected');
-      reconnectAttempts = 0;
+      if (!attemptingReconnect) reconnectAttempts = 0;
       events.emit(const EngineConnectedEvent());
     })
     ..on<SignalConnectingEvent>((event) async {
@@ -1339,14 +1425,20 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
       final signalingState = await subscriber!.pc.getSignalingState();
       logger.fine('[$objectId] Received server offer(type: ${event.sd.type}, '
           '$signalingState)');
-      logger.finer('sdp: ${event.sd.sdp}');
+      logger.finer(
+        'Received server offer (type: ${event.sd.type}, '
+        'length: ${event.sd.sdp?.length ?? 0})',
+      );
 
       await subscriber!.setRemoteDescription(event.sd);
 
       try {
         final answer = await subscriber!.pc.createAnswer();
         logger.fine('Created answer');
-        logger.finer('sdp: ${answer.sdp}');
+        logger.finer(
+          'Created answer (type: ${answer.type}, '
+          'length: ${answer.sdp?.length ?? 0})',
+        );
         await subscriber!.pc.setLocalDescription(answer);
         signalClient.sendAnswer(answer);
       } catch (_) {
@@ -1358,7 +1450,10 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
         return;
       }
       logger.fine('received answer (type: ${event.sd.type})');
-      logger.finer('sdp: ${event.sd.sdp}');
+      logger.finer(
+        'Received answer (type: ${event.sd.type}, '
+        'length: ${event.sd.sdp?.length ?? 0})',
+      );
       await publisher!.setRemoteDescription(event.sd);
     })
     ..on<SignalTrickleEvent>((event) async {
@@ -1368,9 +1463,9 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
         return;
       }
       logger.fine('got ICE candidate from peer (target: ${event.target})');
-      if (event.target == lk_rtc.SignalTarget.SUBSCRIBER) {
+      if (event.target == qriibkitRtc.SignalTarget.SUBSCRIBER) {
         await subscriber!.addIceCandidate(event.candidate);
-      } else if (event.target == lk_rtc.SignalTarget.PUBLISHER) {
+      } else if (event.target == qriibkitRtc.SignalTarget.PUBLISHER) {
         await publisher!.addIceCandidate(event.candidate);
       }
     })
@@ -1389,24 +1484,24 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
         _regionUrlProvider?.setServerReportedRegions(event.regions!);
       }
       switch (event.action) {
-        case lk_rtc.LeaveRequest_Action.DISCONNECT:
+        case qriibkitRtc.LeaveRequest_Action.DISCONNECT:
           if (connectionState == ConnectionState.reconnecting) {
             logger.warning(
                 '[Signal] Received Leave while engine is reconnecting, ignoring...');
             return;
           }
-          await signalClient.cleanUp();
+          await signalClient.cleanUp(notify: false);
           fullReconnectOnNext = false;
           await disconnect();
           events
               .emit(EngineDisconnectedEvent(reason: event.reason.toSDKType()));
           break;
-        case lk_rtc.LeaveRequest_Action.RECONNECT:
+        case qriibkitRtc.LeaveRequest_Action.RECONNECT:
           fullReconnectOnNext = true;
           // reconnect immediately instead of waiting for next attempt
           await handleReconnect(ClientDisconnectReason.leaveReconnect);
           break;
-        case lk_rtc.LeaveRequest_Action.RESUME:
+        case qriibkitRtc.LeaveRequest_Action.RESUME:
           // reconnect immediately instead of waiting for next attempt
           await handleReconnect(ClientDisconnectReason.leaveReconnect);
         default:
@@ -1415,14 +1510,17 @@ class Engine extends Disposable with EventsEmittable<EngineEvent> {
     });
 
   Future<void> disconnect() async {
+    final wasReconnecting = isPendingReconnect;
     _isClosed = true;
+    final wake = _connectivityWake;
+    if (wake != null && !wake.isCompleted) wake.complete();
     events.emit(EngineClosingEvent());
-    if (connectionState == ConnectionState.connected) {
+    if (connectionState == ConnectionState.connected && !wasReconnecting) {
       await signalClient.sendLeave();
     } else {
-      if (isPendingReconnect) {
+      if (wasReconnecting) {
         logger.fine('disconnect: Cancel the reconnection processing!');
-        await signalClient.cleanUp();
+        await signalClient.cleanUp(notify: false);
         await _signalListener.cancelAll();
         clearPendingReconnect();
         events.emit(EngineDisconnectedEvent(
@@ -1480,10 +1578,12 @@ extension EngineInternalMethods on Engine {
   }
 
   @internal
-  List<lk_rtc.DataChannelInfo> dataChannelInfo() => [
-        _reliableDCPub,
-        _lossyDCPub
-      ].nonNulls.where((e) => e.id != -1).map((e) => e.toLKInfoType()).toList();
+  List<qriibkitRtc.DataChannelInfo> dataChannelInfo() =>
+      [_reliableDCPub, _lossyDCPub]
+          .nonNulls
+          .where((e) => e.id != -1)
+          .map((e) => e.toQriibKitInfoType())
+          .toList();
 
   @internal
   Future<rtc.RTCRtpSender> createSimulcastTransceiverSender(
@@ -1533,7 +1633,7 @@ extension EngineInternalMethods on Engine {
 
       final matchesVideoCodec = codec == 'video/$videoCodec';
       if (!matchesVideoCodec) {
-        if (lkPlatformIs(PlatformType.android) && codec == 'video/vp9') {
+        if (qriibKitPlatformIs(PlatformType.android) && codec == 'video/vp9') {
           if (c.sdpFmtpLine != null &&
               (c.sdpFmtpLine!.contains('profile-id=0') ||
                   c.sdpFmtpLine!.contains('profile-id=1'))) {
@@ -1555,7 +1655,7 @@ extension EngineInternalMethods on Engine {
         }
         continue;
       }
-      if (lkPlatformIs(PlatformType.android) && codec == 'video/vp9') {
+      if (qriibKitPlatformIs(PlatformType.android) && codec == 'video/vp9') {
         if (c.sdpFmtpLine != null &&
             (c.sdpFmtpLine!.contains('profile-id=0') ||
                 c.sdpFmtpLine!.contains('profile-id=1'))) {

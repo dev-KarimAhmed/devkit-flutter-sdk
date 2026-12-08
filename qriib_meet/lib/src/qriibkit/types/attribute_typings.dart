@@ -1,3 +1,4 @@
+// Modified by Qriib.
 // To parse this JSON data, do
 //
 //     final agentAttributes = agentAttributesFromJson(jsonString);
@@ -24,22 +25,22 @@ String transcriptionAttributesToJson(TranscriptionAttributes data) =>
 @JsonSerializable()
 class AgentAttributes {
   @JsonKey(name: 'lk.agent.inputs')
-  List<AgentInput>? lkAgentInputs;
+  List<AgentInput>? qriibKitAgentInputs;
 
   @JsonKey(name: 'lk.agent.outputs')
-  List<AgentOutput>? lkAgentOutputs;
+  List<AgentOutput>? qriibKitAgentOutputs;
 
   @JsonKey(name: 'lk.agent.state')
-  AgentState? lkAgentState;
+  AgentState? qriibKitAgentState;
 
   @JsonKey(name: 'lk.publish_on_behalf')
-  String? lkPublishOnBehalf;
+  String? qriibKitPublishOnBehalf;
 
   AgentAttributes({
-    this.lkAgentInputs,
-    this.lkAgentOutputs,
-    this.lkAgentState,
-    this.lkPublishOnBehalf,
+    this.qriibKitAgentInputs,
+    this.qriibKitAgentOutputs,
+    this.qriibKitAgentState,
+    this.qriibKitPublishOnBehalf,
   });
 
   factory AgentAttributes.fromJson(Map<String, dynamic> json) =>
@@ -84,20 +85,20 @@ enum AgentState {
 class TranscriptionAttributes {
   ///The segment id of the transcription
   @JsonKey(name: 'lk.segment_id')
-  String? lkSegmentId;
+  String? qriibKitSegmentId;
 
   ///The associated track id of the transcription
   @JsonKey(name: 'lk.transcribed_track_id')
-  String? lkTranscribedTrackId;
+  String? qriibKitTranscribedTrackId;
 
   ///Whether the transcription is final
   @JsonKey(name: 'lk.transcription_final')
-  bool? lkTranscriptionFinal;
+  bool? qriibKitTranscriptionFinal;
 
   TranscriptionAttributes({
-    this.lkSegmentId,
-    this.lkTranscribedTrackId,
-    this.lkTranscriptionFinal,
+    this.qriibKitSegmentId,
+    this.qriibKitTranscribedTrackId,
+    this.qriibKitTranscriptionFinal,
   });
 
   factory TranscriptionAttributes.fromJson(Map<String, dynamic> json) =>

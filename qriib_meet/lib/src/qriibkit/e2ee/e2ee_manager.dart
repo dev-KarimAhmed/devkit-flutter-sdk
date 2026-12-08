@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -132,14 +133,16 @@ class E2EEManager {
   Future<void> ratchetKey({String? participantId, int? keyIndex}) async {
     if (participantId != null) {
       final newKey = await _keyProvider.ratchetKey(participantId, keyIndex);
-      if (kDebugMode) {
-        print('newKey: $newKey');
-      }
+      logger.fine(
+        'E2EE key ratcheted (type: participant, index: ${keyIndex ?? 0}, '
+        'length: ${newKey.length})',
+      );
     } else {
       final newKey = await _keyProvider.ratchetSharedKey(keyIndex: keyIndex);
-      if (kDebugMode) {
-        print('newKey: $newKey');
-      }
+      logger.fine(
+        'E2EE key ratcheted (type: shared, index: ${keyIndex ?? 0}, '
+        'length: ${newKey.length})',
+      );
     }
   }
 

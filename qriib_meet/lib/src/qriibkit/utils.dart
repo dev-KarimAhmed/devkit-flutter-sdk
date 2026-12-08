@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -24,10 +25,10 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:meta/meta.dart';
 
-import './proto/livekit_models.pb.dart' as lk_models;
+import './proto/qriibkit_models.pb.dart' as qriibkitModels;
 import './support/native.dart';
 import 'extensions.dart';
-import 'livekit.dart';
+import 'qriibkit.dart';
 import 'logger.dart';
 import 'options.dart';
 import 'support/platform.dart';
@@ -87,19 +88,19 @@ class Utils {
   // DeviceInfoPlugin caches internally
   static final _deviceInfoPlugin = DeviceInfoPlugin();
 
-  static Future<lk_models.ClientInfo?> _clientInfo() async {
-    if (!kIsWeb && lkPlatformIsTest()) {
-      return lk_models.ClientInfo(
+  static Future<qriibkitModels.ClientInfo?> _clientInfo() async {
+    if (!kIsWeb && qriibKitPlatformIsTest()) {
+      return qriibkitModels.ClientInfo(
         os: 'test',
       );
     }
-    switch (lkPlatform()) {
+    switch (qriibKitPlatform()) {
       case PlatformType.web:
-        return lk_models.ClientInfo(
+        return qriibkitModels.ClientInfo(
           os: defaultTargetPlatform.name,
         );
       case PlatformType.windows:
-        return lk_models.ClientInfo(
+        return qriibkitModels.ClientInfo(
           os: 'windows',
 
           /// [WindowsDeviceInfo] does not provide details...
@@ -112,7 +113,7 @@ class Utils {
         /// So call native code to get os version
         final String? osVersionString = await Native.osVersionString();
 
-        return lk_models.ClientInfo(
+        return qriibkitModels.ClientInfo(
           os: 'macOS',
           osVersion: osVersionString,
           // Confirmed
@@ -121,7 +122,7 @@ class Utils {
 
       case PlatformType.android:
         final info = await _deviceInfoPlugin.androidInfo;
-        return lk_models.ClientInfo(
+        return qriibkitModels.ClientInfo(
           os: 'android',
           osVersion: info.version.release,
           deviceModel: info.model,
@@ -133,7 +134,7 @@ class Utils {
         if (['i386', 'x86_64', 'arm64'].contains(model)) {
           model = 'iOSSimulator,${model}';
         }
-        return lk_models.ClientInfo(
+        return qriibkitModels.ClientInfo(
           os: 'iOS',
           // Confirmed
           osVersion: info.systemVersion,
@@ -142,7 +143,7 @@ class Utils {
 
       case PlatformType.linux:
         final info = await _deviceInfoPlugin.linuxInfo;
-        return lk_models.ClientInfo(
+        return qriibkitModels.ClientInfo(
           os: 'linux',
           osVersion: info.versionId,
           deviceModel: info.machineId,
@@ -174,7 +175,7 @@ class Utils {
 
     final pathSegments = List<String>.from(uri.pathSegments);
 
-    // strip path segment used for LiveKit if already exists
+    // strip path segment used for QriibKit if already exists
     pathSegments.removeWhere((e) => e.isEmpty);
     pathSegments.addAll(lastSegments);
 
@@ -332,7 +333,7 @@ class Utils {
 
   @internal
   static FutureOr<String> getNetworkType() async {
-    if (!kIsWeb && lkPlatformIsTest()) {
+    if (!kIsWeb && qriibKitPlatformIsTest()) {
       return 'wifi';
     }
     final connectivityResult = await (Connectivity().checkConnectivity());
@@ -433,10 +434,10 @@ class Utils {
     if (scalabilityMode != null && isSVCCodec(options.videoCodec)) {
       logger.info('using svc with scalabilityMode ${scalabilityMode}');
       final List<rtc.RTCRtpEncoding> encodings = [];
-      if (lkPlatformIs(PlatformType.web) &&
-          (lkBrowser() == BrowserType.safari ||
-              lkBrowser() == BrowserType.chrome &&
-                  lkBrowserVersion().major < 113)) {
+      if (qriibKitPlatformIs(PlatformType.web) &&
+          (qriibKitBrowser() == BrowserType.safari ||
+              qriibKitBrowser() == BrowserType.chrome &&
+                  qriibKitBrowserVersion().major < 113)) {
         final sm = ScalabilityMode(scalabilityMode);
         for (var i = 0; i < sm.spatial; i += 1) {
           // in legacy SVC, scaleResolutionDownBy cannot be set
@@ -508,7 +509,7 @@ class Utils {
   }
 
   @internal
-  static List<lk_models.VideoLayer> computeVideoLayers(
+  static List<qriibkitModels.VideoLayer> computeVideoLayers(
     VideoDimensions dimensions,
     List<rtc.RTCRtpEncoding>? encodings,
     bool isSVC,
@@ -516,8 +517,8 @@ class Utils {
     // default to a single layer, HQ
     if (encodings == null) {
       return [
-        lk_models.VideoLayer(
-          quality: lk_models.VideoQuality.HIGH,
+        qriibkitModels.VideoLayer(
+          quality: qriibkitModels.VideoQuality.HIGH,
           width: dimensions.width,
           height: dimensions.height,
           bitrate: 0,
@@ -527,12 +528,12 @@ class Utils {
 
     if (isSVC) {
       final sm = ScalabilityMode(encodings[0].scalabilityMode ?? 'L3T3_KEY');
-      final List<lk_models.VideoLayer> layers = [];
+      final List<qriibkitModels.VideoLayer> layers = [];
       final maxBitrate = encodings[0].maxBitrate ?? 0;
       for (var i = 0; i < sm.spatial; i++) {
-        layers.add(lk_models.VideoLayer(
-          quality: lk_models.VideoQuality.valueOf(
-              lk_models.VideoQuality.HIGH.value - i),
+        layers.add(qriibkitModels.VideoLayer(
+          quality: qriibkitModels.VideoQuality.valueOf(
+              qriibkitModels.VideoQuality.HIGH.value - i),
           width: (dimensions.width / math.pow(2, i)).floor(),
           height: (dimensions.height / math.pow(2, i)).floor(),
           bitrate: (maxBitrate / math.pow(3, i)).ceil(),
@@ -545,9 +546,9 @@ class Utils {
       final scale = e.scaleResolutionDownBy ?? 1;
       var quality = videoQualityForRid(e.rid);
       if (quality == null && encodings.length == 1) {
-        quality = lk_models.VideoQuality.HIGH;
+        quality = qriibkitModels.VideoQuality.HIGH;
       }
-      return lk_models.VideoLayer(
+      return qriibkitModels.VideoLayer(
         quality: quality,
         width: (dimensions.width.toDouble() / scale).floor(),
         height: (dimensions.height.toDouble() / scale).floor(),
@@ -557,10 +558,10 @@ class Utils {
   }
 
   @internal
-  static lk_models.VideoQuality? videoQualityForRid(String? rid) => {
-        'f': lk_models.VideoQuality.HIGH,
-        'h': lk_models.VideoQuality.MEDIUM,
-        'q': lk_models.VideoQuality.LOW,
+  static qriibkitModels.VideoQuality? videoQualityForRid(String? rid) => {
+        'f': qriibkitModels.VideoQuality.HIGH,
+        'h': qriibkitModels.VideoQuality.MEDIUM,
+        'q': qriibkitModels.VideoQuality.LOW,
       }[rid];
 
   // makes a debounce func, with 1 param

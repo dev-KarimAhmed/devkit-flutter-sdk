@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -18,7 +19,7 @@ import '../qriibkit_client.dart';
 import '../core/signal_client.dart';
 import '../extensions.dart';
 import '../internal/events.dart';
-import '../proto/livekit_models.pb.dart' as lk_models;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
 import '../support/disposable.dart';
 
 /// Represents a track that's published to the server. This class contains
@@ -60,19 +61,19 @@ abstract class TrackPublication<T extends Track> extends Disposable {
 
   EncryptionType get encryptionType {
     if (latestInfo == null) return EncryptionType.kNone;
-    return latestInfo!.encryption.toLkType();
+    return latestInfo!.encryption.toQriibKitType();
   }
 
   @internal
-  lk_models.TrackInfo? latestInfo;
+  qriibkitModels.TrackInfo? latestInfo;
 
   TrackPublication({
-    required lk_models.TrackInfo info,
+    required qriibkitModels.TrackInfo info,
     required T? track,
   })  : sid = info.sid,
         name = info.name,
-        kind = info.type.toLKType(),
-        source = info.source.toLKType(),
+        kind = info.type.toQriibKitType(),
+        source = info.source.toQriibKitType(),
         // TODO, figure out the replacements to simulcast, width, height.
         // ignore: deprecated_member_use_from_same_package
         _simulcasted = info.simulcast,
@@ -87,12 +88,12 @@ abstract class TrackPublication<T extends Track> extends Disposable {
   bool get isScreenShare =>
       kind == TrackType.VIDEO && source == TrackSource.screenShareVideo;
 
-  void updateFromInfo(lk_models.TrackInfo info) {
+  void updateFromInfo(qriibkitModels.TrackInfo info) {
     // ignore: deprecated_member_use_from_same_package
     _simulcasted = info.simulcast;
     _mimeType = info.mimeType;
     _metadataMuted = info.muted;
-    if (info.type == lk_models.TrackType.VIDEO) {
+    if (info.type == qriibkitModels.TrackType.VIDEO) {
       // ignore: deprecated_member_use_from_same_package
       _dimensions = VideoDimensions(info.width, info.height);
     }

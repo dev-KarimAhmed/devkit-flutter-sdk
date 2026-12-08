@@ -1,11 +1,13 @@
+// Modified by Qriib.
 import 'dart:async';
 import 'dart:io' show File;
 
 import '../data_stream/errors.dart';
 import '../data_stream/stream_reader.dart';
 import '../e2ee/options.dart';
-import '../proto/livekit_models.pb.dart' as lk_models;
-import '../proto/livekit_models.pb.dart' show Encryption_Type, DataStream_Chunk;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
+import '../proto/qriibkit_models.pb.dart'
+    show Encryption_Type, DataStream_Chunk;
 
 const kStreamChunkSize = 15_000;
 
@@ -203,32 +205,32 @@ enum TextStreamOperationType {
   reaction;
 
   static TextStreamOperationType? fromPBType(
-      lk_models.DataStream_OperationType? type) {
+      qriibkitModels.DataStream_OperationType? type) {
     if (type == null) return TextStreamOperationType.create;
     switch (type) {
-      case lk_models.DataStream_OperationType.CREATE:
+      case qriibkitModels.DataStream_OperationType.CREATE:
         return TextStreamOperationType.create;
-      case lk_models.DataStream_OperationType.UPDATE:
+      case qriibkitModels.DataStream_OperationType.UPDATE:
         return TextStreamOperationType.update;
-      case lk_models.DataStream_OperationType.DELETE:
+      case qriibkitModels.DataStream_OperationType.DELETE:
         return TextStreamOperationType.delete;
-      case lk_models.DataStream_OperationType.REACTION:
+      case qriibkitModels.DataStream_OperationType.REACTION:
         return TextStreamOperationType.reaction;
       default:
         return null;
     }
   }
 
-  lk_models.DataStream_OperationType toPBType() {
+  qriibkitModels.DataStream_OperationType toPBType() {
     switch (this) {
       case TextStreamOperationType.create:
-        return lk_models.DataStream_OperationType.CREATE;
+        return qriibkitModels.DataStream_OperationType.CREATE;
       case TextStreamOperationType.update:
-        return lk_models.DataStream_OperationType.UPDATE;
+        return qriibkitModels.DataStream_OperationType.UPDATE;
       case TextStreamOperationType.delete:
-        return lk_models.DataStream_OperationType.DELETE;
+        return qriibkitModels.DataStream_OperationType.DELETE;
       case TextStreamOperationType.reaction:
-        return lk_models.DataStream_OperationType.REACTION;
+        return qriibkitModels.DataStream_OperationType.REACTION;
     }
   }
 }

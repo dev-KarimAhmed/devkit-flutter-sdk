@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -181,6 +182,30 @@ class Native {
       await channel.invokeMethod('broadcastRequestStop', <String, dynamic>{});
     } catch (error) {
       logger.warning('broadcastRequestStop did throw error: ${error}');
+    }
+  }
+
+  /// Starts the Android foreground service required before a
+  /// `MediaProjection`-backed screen capture can begin. A no-op on other
+  /// platforms.
+  @internal
+  static Future<void> startScreenShareForegroundService() async {
+    try {
+      await channel
+          .invokeMethod('startScreenShareService', <String, dynamic>{});
+    } catch (error) {
+      logger.warning('startScreenShareService did throw error: $error');
+    }
+  }
+
+  /// Stops the Android foreground service started for screen capture.
+  /// A no-op on other platforms.
+  @internal
+  static Future<void> stopScreenShareForegroundService() async {
+    try {
+      await channel.invokeMethod('stopScreenShareService', <String, dynamic>{});
+    } catch (error) {
+      logger.warning('stopScreenShareService did throw error: $error');
     }
   }
 }

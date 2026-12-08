@@ -36,6 +36,7 @@
  * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
+ * Modified by Qriib.
  */
 
 package dev.qriib.meet.media
@@ -184,7 +185,7 @@ class FFTAudioAnalyzer {
         return when (channelCount) {
             1 -> android.media.AudioFormat.CHANNEL_OUT_MONO
             2 -> android.media.AudioFormat.CHANNEL_OUT_STEREO
-            // ignore other channel counts that aren't used in LiveKit
+            // ignore other channel counts that aren't used in QriibKit
             else -> android.media.AudioFormat.CHANNEL_INVALID
         }
     }

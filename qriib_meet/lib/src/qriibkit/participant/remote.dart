@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,7 +22,7 @@ import '../exceptions.dart';
 import '../extensions.dart';
 import '../internal/events.dart';
 import '../logger.dart';
-import '../proto/livekit_models.pb.dart' as lk_models;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
 import '../publication/remote.dart';
 import '../support/platform.dart';
 import '../track/options.dart';
@@ -81,7 +82,7 @@ class RemoteParticipant extends Participant<RemoteTrackPublication> {
   @internal
   static Future<ParticipantCreationResult> createFromInfo({
     required Room room,
-    required lk_models.ParticipantInfo info,
+    required qriibkitModels.ParticipantInfo info,
   }) async {
     final participant = RemoteParticipant._(
       room: room,
@@ -100,25 +101,25 @@ class RemoteParticipant extends Participant<RemoteTrackPublication> {
     );
   }
 
-  Future<void> _updateBasicInfo(lk_models.ParticipantInfo info) async {
+  Future<void> _updateBasicInfo(qriibkitModels.ParticipantInfo info) async {
     // Only call superclass updateFromInfo to update basic participant state
     await super.updateFromInfo(info);
   }
 
   Future<List<RemoteTrackPublication>> _addTracks(
-      List<lk_models.TrackInfo> tracks) async {
+      List<qriibkitModels.TrackInfo> tracks) async {
     final newPubs = <RemoteTrackPublication>[];
     for (final trackInfo in tracks) {
       final RemoteTrackPublication? pub =
           getTrackPublicationBySid(trackInfo.sid);
       if (pub == null) {
         final RemoteTrackPublication pub;
-        if (trackInfo.type == lk_models.TrackType.VIDEO) {
+        if (trackInfo.type == qriibkitModels.TrackType.VIDEO) {
           pub = RemoteTrackPublication<RemoteVideoTrack>(
             participant: this,
             info: trackInfo,
           );
-        } else if (trackInfo.type == lk_models.TrackType.AUDIO) {
+        } else if (trackInfo.type == qriibkitModels.TrackType.AUDIO) {
           pub = RemoteTrackPublication<RemoteAudioTrack>(
             participant: this,
             info: trackInfo,
@@ -212,7 +213,7 @@ class RemoteParticipant extends Participant<RemoteTrackPublication> {
     }
 
     // Check if track type is supported, throw if not.
-    if (![lk_models.TrackType.AUDIO, lk_models.TrackType.VIDEO]
+    if (![qriibkitModels.TrackType.AUDIO, qriibkitModels.TrackType.VIDEO]
         .contains(pub.kind.toPBType())) {
       throw TrackSubscriptionExceptionEvent(
         participant: this,
@@ -247,7 +248,7 @@ class RemoteParticipant extends Participant<RemoteTrackPublication> {
     }
 
     /// Apply audio output selection for the web.
-    if (pub.kind == TrackType.AUDIO && lkPlatformIs(PlatformType.web)) {
+    if (pub.kind == TrackType.AUDIO && qriibKitPlatformIs(PlatformType.web)) {
       if (audioOutputOptions.deviceId != null) {
         (track as RemoteAudioTrack).setSinkId(audioOutputOptions.deviceId!);
       }
@@ -268,7 +269,7 @@ class RemoteParticipant extends Participant<RemoteTrackPublication> {
 
   @override
   @internal
-  Future<bool> updateFromInfo(lk_models.ParticipantInfo info) async {
+  Future<bool> updateFromInfo(qriibkitModels.ParticipantInfo info) async {
     logger.fine('RemoteParticipant.updateFromInfo(info: $info)');
     if (!await super.updateFromInfo(info)) {
       //return false;
@@ -279,7 +280,7 @@ class RemoteParticipant extends Participant<RemoteTrackPublication> {
     return true;
   }
 
-  Future<void> _updateTracks(List<lk_models.TrackInfo> tracks) async {
+  Future<void> _updateTracks(List<qriibkitModels.TrackInfo> tracks) async {
     // Add new tracks
     final newPubs = await _addTracks(tracks);
 
@@ -342,8 +343,8 @@ class RemoteParticipant extends Participant<RemoteTrackPublication> {
   }
 
   @internal
-  lk_models.ParticipantTracks participantTracks() =>
-      lk_models.ParticipantTracks(
+  qriibkitModels.ParticipantTracks participantTracks() =>
+      qriibkitModels.ParticipantTracks(
         participantSid: sid,
         trackSids: trackPublications.values.map((e) => e.sid),
       );

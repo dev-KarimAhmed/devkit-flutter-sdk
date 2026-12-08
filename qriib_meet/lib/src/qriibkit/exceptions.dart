@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,13 +13,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/// Base class for Exceptions thrown by the LiveKit SDK
-abstract class LiveKitException implements Exception {
+/// Base class for Exceptions thrown by the QriibKit SDK
+abstract class QriibKitException implements Exception {
   final String message;
-  const LiveKitException._(this.message);
+  const QriibKitException._(this.message);
 
   @override
-  String toString() => 'LiveKit Exception: [$runtimeType] $message';
+  String toString() => 'QriibKit Exception: [$runtimeType] $message';
 }
 
 enum ConnectionErrorReason {
@@ -32,7 +33,7 @@ enum ConnectionErrorReason {
 /// - Invalid token (make sure your token is generated correctly)
 /// - Network condition is not good
 /// - Server not set up correctly (not responding)
-class ConnectException extends LiveKitException {
+class ConnectException extends QriibKitException {
   final ConnectionErrorReason reason;
   final int statusCode;
   ConnectException(
@@ -47,19 +48,19 @@ class ConnectException extends LiveKitException {
 /// - Network condition is not good.
 /// - SFU deploy behind a NAT and not configured correctly.
 /// - Need a turn relay server but not configured.
-class MediaConnectException extends LiveKitException {
+class MediaConnectException extends QriibKitException {
   MediaConnectException([String msg = 'Ice connection failed']) : super._(msg);
 }
 
 /// An internal state of the SDK is not correct and can not continue to execute.
 /// This should not occur frequently.
-class UnexpectedStateException extends LiveKitException {
+class UnexpectedStateException extends QriibKitException {
   UnexpectedStateException([String msg = 'Unexpected connection state'])
       : super._(msg);
 }
 
 /// Exception thrown when pc negotiation fails.
-class NegotiationError extends LiveKitException {
+class NegotiationError extends QriibKitException {
   NegotiationError([String msg = 'Negotiation Error']) : super._(msg);
 }
 
@@ -67,7 +68,7 @@ class NegotiationError extends LiveKitException {
 /// Common reasons:
 /// - Required permissions not yet granted to the platform.
 /// - Constraints(Capture options) rejected by the platform.
-class TrackCreateException extends LiveKitException {
+class TrackCreateException extends QriibKitException {
   TrackCreateException([String msg = 'Failed to create track']) : super._(msg);
 }
 
@@ -75,7 +76,7 @@ class TrackCreateException extends LiveKitException {
 /// Common reasons:
 /// - Token does not have track publish permission.
 /// - Network condition is not good.
-class TrackPublishException extends LiveKitException {
+class TrackPublishException extends QriibKitException {
   TrackPublishException([String msg = 'Failed to publish track'])
       : super._(msg);
 }
@@ -84,24 +85,24 @@ class TrackPublishException extends LiveKitException {
 /// Common reasons:
 /// - Token does not have data publish permission.
 /// - Network condition is not good.
-class DataPublishException extends LiveKitException {
+class DataPublishException extends QriibKitException {
   DataPublishException([String msg = 'Failed to publish data']) : super._(msg);
 }
 
 /// A certain time has passed while attempting to execute an operation.
-class TimeoutException extends LiveKitException {
+class TimeoutException extends QriibKitException {
   TimeoutException([String msg = 'Timeout']) : super._(msg);
 }
 
 /// An exception for End to End Encryption.
-class LiveKitE2EEException extends LiveKitException {
-  LiveKitE2EEException([String msg = 'E2EE error']) : super._(msg);
+class QriibKitE2EEException extends QriibKitException {
+  QriibKitE2EEException([String msg = 'E2EE error']) : super._(msg);
 
   @override
   String toString() => 'E2EE Exception: [$runtimeType] $message';
 }
 
-class UnexpectedConnectionState extends LiveKitException {
+class UnexpectedConnectionState extends QriibKitException {
   UnexpectedConnectionState([String msg = 'Unexpected connection state'])
       : super._(msg);
 }

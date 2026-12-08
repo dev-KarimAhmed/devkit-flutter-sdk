@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -14,7 +15,7 @@
 
 import 'package:meta/meta.dart';
 
-import '../proto/livekit_models.pb.dart' as lk_models;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
 
 @immutable
 class ParticipantPermissions {
@@ -23,7 +24,7 @@ class ParticipantPermissions {
   final bool canPublishData;
   final bool hidden;
   final bool canUpdateMetadata;
-  final List<lk_models.TrackSource> canPublishSources;
+  final List<qriibkitModels.TrackSource> canPublishSources;
 
   const ParticipantPermissions({
     this.canSubscribe = false,
@@ -35,8 +36,8 @@ class ParticipantPermissions {
   });
 }
 
-extension ParticipantPermissionExt on lk_models.ParticipantPermission {
-  ParticipantPermissions toLKType() => ParticipantPermissions(
+extension ParticipantPermissionExt on qriibkitModels.ParticipantPermission {
+  ParticipantPermissions toQriibKitType() => ParticipantPermissions(
         canSubscribe: canSubscribe,
         canPublish: canPublish,
         canPublishData: canPublishData,

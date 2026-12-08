@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -22,22 +23,22 @@ import 'e2ee/options.dart';
 import 'events.dart';
 import 'managers/event.dart';
 import 'options.dart';
-import 'proto/livekit_models.pb.dart' as lk_models;
-import 'proto/livekit_rtc.pb.dart' as lk_rtc;
+import 'proto/qriibkit_models.pb.dart' as qriibkitModels;
+import 'proto/qriibkit_rtc.pb.dart' as qriibkitRtc;
 import 'types/other.dart';
 
-extension DataPacketKindExt on lk_models.DataPacket_Kind {
+extension DataPacketKindExt on qriibkitModels.DataPacket_Kind {
   Reliability toSDKType() => {
-        lk_models.DataPacket_Kind.RELIABLE: Reliability.reliable,
-        lk_models.DataPacket_Kind.LOSSY: Reliability.lossy,
+        qriibkitModels.DataPacket_Kind.RELIABLE: Reliability.reliable,
+        qriibkitModels.DataPacket_Kind.LOSSY: Reliability.lossy,
       }[this]!;
 }
 
-extension LiveKitEventExt on Iterable<EventsEmitter<LiveKitEvent>> {
-  void emit(LiveKitEvent event) => forEach((emitter) => emitter.emit(event));
+extension QriibKitEventExt on Iterable<EventsEmitter<QriibKitEvent>> {
+  void emit(QriibKitEvent event) => forEach((emitter) => emitter.emit(event));
 }
 
-extension ICEServerExt on lk_rtc.ICEServer {
+extension ICEServerExt on qriibkitRtc.ICEServer {
   RTCIceServer toSDKType() => RTCIceServer(
         urls: urls,
         username: username.isNotEmpty ? username : null,
@@ -71,14 +72,15 @@ extension ProtocolVersionExt on ProtocolVersion {
 }
 
 extension ReliabilityExt on Reliability {
-  lk_models.DataPacket_Kind toPBType() => {
-        Reliability.reliable: lk_models.DataPacket_Kind.RELIABLE,
-        Reliability.lossy: lk_models.DataPacket_Kind.LOSSY,
+  qriibkitModels.DataPacket_Kind toPBType() => {
+        Reliability.reliable: qriibkitModels.DataPacket_Kind.RELIABLE,
+        Reliability.lossy: qriibkitModels.DataPacket_Kind.LOSSY,
       }[this]!;
 }
 
 extension RTCDataChannelExt on rtc.RTCDataChannel {
-  lk_rtc.DataChannelInfo toLKInfoType() => lk_rtc.DataChannelInfo(
+  qriibkitRtc.DataChannelInfo toQriibKitInfoType() =>
+      qriibkitRtc.DataChannelInfo(
         id: id,
         label: label,
       );
@@ -120,102 +122,104 @@ extension RTCIceTransportPolicyExt on RTCIceTransportPolicy {
 // not so neat to directly expose protobuf types so we
 // define our own types (and convert methods)
 extension RTCSessionDescriptionExt on rtc.RTCSessionDescription {
-  lk_rtc.SessionDescription toPBType() {
-    return lk_rtc.SessionDescription(type: type, sdp: sdp);
+  qriibkitRtc.SessionDescription toPBType() {
+    return qriibkitRtc.SessionDescription(type: type, sdp: sdp);
   }
 }
 
-extension SessionDescriptionExt on lk_rtc.SessionDescription {
+extension SessionDescriptionExt on qriibkitRtc.SessionDescription {
   rtc.RTCSessionDescription toSDKType() {
     return rtc.RTCSessionDescription(sdp, type);
   }
 }
 
-extension ConnectionQualityExt on lk_models.ConnectionQuality {
-  ConnectionQuality toLKType() =>
+extension ConnectionQualityExt on qriibkitModels.ConnectionQuality {
+  ConnectionQuality toQriibKitType() =>
       {
-        lk_models.ConnectionQuality.LOST: ConnectionQuality.lost,
-        lk_models.ConnectionQuality.POOR: ConnectionQuality.poor,
-        lk_models.ConnectionQuality.GOOD: ConnectionQuality.good,
-        lk_models.ConnectionQuality.EXCELLENT: ConnectionQuality.excellent,
+        qriibkitModels.ConnectionQuality.LOST: ConnectionQuality.lost,
+        qriibkitModels.ConnectionQuality.POOR: ConnectionQuality.poor,
+        qriibkitModels.ConnectionQuality.GOOD: ConnectionQuality.good,
+        qriibkitModels.ConnectionQuality.EXCELLENT: ConnectionQuality.excellent,
       }[this] ??
       ConnectionQuality.unknown;
 }
 
-extension VideoQualityExt on lk_models.VideoQuality {
-  VideoQuality toLKType() =>
+extension VideoQualityExt on qriibkitModels.VideoQuality {
+  VideoQuality toQriibKitType() =>
       {
-        lk_models.VideoQuality.HIGH: VideoQuality.HIGH,
-        lk_models.VideoQuality.MEDIUM: VideoQuality.MEDIUM,
-        lk_models.VideoQuality.LOW: VideoQuality.LOW,
+        qriibkitModels.VideoQuality.HIGH: VideoQuality.HIGH,
+        qriibkitModels.VideoQuality.MEDIUM: VideoQuality.MEDIUM,
+        qriibkitModels.VideoQuality.LOW: VideoQuality.LOW,
       }[this] ??
       VideoQuality.LOW;
 
   String toRid() => {
-        lk_models.VideoQuality.HIGH: 'f',
-        lk_models.VideoQuality.MEDIUM: 'h',
-        lk_models.VideoQuality.LOW: 'q',
+        qriibkitModels.VideoQuality.HIGH: 'f',
+        qriibkitModels.VideoQuality.MEDIUM: 'h',
+        qriibkitModels.VideoQuality.LOW: 'q',
       }[this]!;
 }
 
 extension PBVideoQualityExt on VideoQuality {
-  lk_models.VideoQuality toPBType() => {
-        VideoQuality.HIGH: lk_models.VideoQuality.HIGH,
-        VideoQuality.MEDIUM: lk_models.VideoQuality.MEDIUM,
-        VideoQuality.LOW: lk_models.VideoQuality.LOW,
+  qriibkitModels.VideoQuality toPBType() => {
+        VideoQuality.HIGH: qriibkitModels.VideoQuality.HIGH,
+        VideoQuality.MEDIUM: qriibkitModels.VideoQuality.MEDIUM,
+        VideoQuality.LOW: qriibkitModels.VideoQuality.LOW,
       }[this]!;
 }
 
-extension TrackTypeExt on lk_models.TrackType {
-  TrackType toLKType() =>
+extension TrackTypeExt on qriibkitModels.TrackType {
+  TrackType toQriibKitType() =>
       {
-        lk_models.TrackType.AUDIO: TrackType.AUDIO,
-        lk_models.TrackType.VIDEO: TrackType.VIDEO,
-        lk_models.TrackType.DATA: TrackType.DATA,
+        qriibkitModels.TrackType.AUDIO: TrackType.AUDIO,
+        qriibkitModels.TrackType.VIDEO: TrackType.VIDEO,
+        qriibkitModels.TrackType.DATA: TrackType.DATA,
       }[this] ??
       TrackType.AUDIO;
 }
 
 extension PBTrackTypeExt on TrackType {
-  lk_models.TrackType toPBType() => {
-        TrackType.AUDIO: lk_models.TrackType.AUDIO,
-        TrackType.VIDEO: lk_models.TrackType.VIDEO,
-        TrackType.DATA: lk_models.TrackType.DATA,
+  qriibkitModels.TrackType toPBType() => {
+        TrackType.AUDIO: qriibkitModels.TrackType.AUDIO,
+        TrackType.VIDEO: qriibkitModels.TrackType.VIDEO,
+        TrackType.DATA: qriibkitModels.TrackType.DATA,
       }[this]!;
 }
 
-extension PBTrackSourceExt on lk_models.TrackSource {
-  TrackSource toLKType() =>
-      <lk_models.TrackSource, TrackSource>{
-        lk_models.TrackSource.CAMERA: TrackSource.camera,
-        lk_models.TrackSource.MICROPHONE: TrackSource.microphone,
-        lk_models.TrackSource.SCREEN_SHARE: TrackSource.screenShareVideo,
-        lk_models.TrackSource.SCREEN_SHARE_AUDIO: TrackSource.screenShareAudio,
+extension PBTrackSourceExt on qriibkitModels.TrackSource {
+  TrackSource toQriibKitType() =>
+      <qriibkitModels.TrackSource, TrackSource>{
+        qriibkitModels.TrackSource.CAMERA: TrackSource.camera,
+        qriibkitModels.TrackSource.MICROPHONE: TrackSource.microphone,
+        qriibkitModels.TrackSource.SCREEN_SHARE: TrackSource.screenShareVideo,
+        qriibkitModels.TrackSource.SCREEN_SHARE_AUDIO:
+            TrackSource.screenShareAudio,
       }[this] ??
       TrackSource.unknown;
 }
 
-extension LKTrackSourceExt on TrackSource {
-  lk_models.TrackSource toPBType() =>
-      <TrackSource, lk_models.TrackSource>{
-        TrackSource.camera: lk_models.TrackSource.CAMERA,
-        TrackSource.microphone: lk_models.TrackSource.MICROPHONE,
-        TrackSource.screenShareVideo: lk_models.TrackSource.SCREEN_SHARE,
-        TrackSource.screenShareAudio: lk_models.TrackSource.SCREEN_SHARE_AUDIO,
+extension QriibKitTrackSourceExt on TrackSource {
+  qriibkitModels.TrackSource toPBType() =>
+      <TrackSource, qriibkitModels.TrackSource>{
+        TrackSource.camera: qriibkitModels.TrackSource.CAMERA,
+        TrackSource.microphone: qriibkitModels.TrackSource.MICROPHONE,
+        TrackSource.screenShareVideo: qriibkitModels.TrackSource.SCREEN_SHARE,
+        TrackSource.screenShareAudio:
+            qriibkitModels.TrackSource.SCREEN_SHARE_AUDIO,
       }[this] ??
-      lk_models.TrackSource.UNKNOWN;
+      qriibkitModels.TrackSource.UNKNOWN;
 }
 
-extension PBStreamStateExt on lk_rtc.StreamState {
-  StreamState toLKType() =>
-      <lk_rtc.StreamState, StreamState>{
-        lk_rtc.StreamState.ACTIVE: StreamState.active,
+extension PBStreamStateExt on qriibkitRtc.StreamState {
+  StreamState toQriibKitType() =>
+      <qriibkitRtc.StreamState, StreamState>{
+        qriibkitRtc.StreamState.ACTIVE: StreamState.active,
       }[this] ??
       StreamState.paused;
 }
 
 extension ParticipantTrackPermissionExt on ParticipantTrackPermission {
-  lk_rtc.TrackPermission toPBType() => lk_rtc.TrackPermission(
+  qriibkitRtc.TrackPermission toPBType() => qriibkitRtc.TrackPermission(
         participantIdentity: participantIdentity,
         allTracks: allTracksAllowed,
         trackSids: allowedTrackSids,
@@ -227,39 +231,42 @@ extension WidgetsBindingCompatible on WidgetsBinding {
   static WidgetsBinding? get instance => WidgetsBinding.instance;
 }
 
-extension EncryptionTypeExt on lk_models.Encryption_Type {
-  EncryptionType toLkType() => {
-        lk_models.Encryption_Type.NONE: EncryptionType.kNone,
-        lk_models.Encryption_Type.GCM: EncryptionType.kGcm,
-        lk_models.Encryption_Type.CUSTOM: EncryptionType.kCustom,
+extension EncryptionTypeExt on qriibkitModels.Encryption_Type {
+  EncryptionType toQriibKitType() => {
+        qriibkitModels.Encryption_Type.NONE: EncryptionType.kNone,
+        qriibkitModels.Encryption_Type.GCM: EncryptionType.kGcm,
+        qriibkitModels.Encryption_Type.CUSTOM: EncryptionType.kCustom,
       }[this]!;
 }
 
-extension DisconnectReasonExt on lk_models.DisconnectReason {
+extension DisconnectReasonExt on qriibkitModels.DisconnectReason {
   DisconnectReason toSDKType() => {
-        lk_models.DisconnectReason.UNKNOWN_REASON: DisconnectReason.unknown,
-        lk_models.DisconnectReason.CLIENT_INITIATED:
+        qriibkitModels.DisconnectReason.UNKNOWN_REASON:
+            DisconnectReason.unknown,
+        qriibkitModels.DisconnectReason.CLIENT_INITIATED:
             DisconnectReason.clientInitiated,
-        lk_models.DisconnectReason.DUPLICATE_IDENTITY:
+        qriibkitModels.DisconnectReason.DUPLICATE_IDENTITY:
             DisconnectReason.duplicateIdentity,
-        lk_models.DisconnectReason.SERVER_SHUTDOWN:
+        qriibkitModels.DisconnectReason.SERVER_SHUTDOWN:
             DisconnectReason.serverShutdown,
-        lk_models.DisconnectReason.PARTICIPANT_REMOVED:
+        qriibkitModels.DisconnectReason.PARTICIPANT_REMOVED:
             DisconnectReason.participantRemoved,
-        lk_models.DisconnectReason.ROOM_DELETED: DisconnectReason.roomDeleted,
-        lk_models.DisconnectReason.STATE_MISMATCH:
+        qriibkitModels.DisconnectReason.ROOM_DELETED:
+            DisconnectReason.roomDeleted,
+        qriibkitModels.DisconnectReason.STATE_MISMATCH:
             DisconnectReason.stateMismatch,
-        lk_models.DisconnectReason.JOIN_FAILURE: DisconnectReason.joinFailure,
+        qriibkitModels.DisconnectReason.JOIN_FAILURE:
+            DisconnectReason.joinFailure,
       }[this]!;
 }
 
-extension ParticipantTypeExt on lk_models.ParticipantInfo_Kind {
-  ParticipantKind toLKType() => {
-        lk_models.ParticipantInfo_Kind.STANDARD: ParticipantKind.STANDARD,
-        lk_models.ParticipantInfo_Kind.INGRESS: ParticipantKind.INGRESS,
-        lk_models.ParticipantInfo_Kind.EGRESS: ParticipantKind.EGRESS,
-        lk_models.ParticipantInfo_Kind.SIP: ParticipantKind.SIP,
-        lk_models.ParticipantInfo_Kind.AGENT: ParticipantKind.AGENT,
+extension ParticipantTypeExt on qriibkitModels.ParticipantInfo_Kind {
+  ParticipantKind toQriibKitType() => {
+        qriibkitModels.ParticipantInfo_Kind.STANDARD: ParticipantKind.STANDARD,
+        qriibkitModels.ParticipantInfo_Kind.INGRESS: ParticipantKind.INGRESS,
+        qriibkitModels.ParticipantInfo_Kind.EGRESS: ParticipantKind.EGRESS,
+        qriibkitModels.ParticipantInfo_Kind.SIP: ParticipantKind.SIP,
+        qriibkitModels.ParticipantInfo_Kind.AGENT: ParticipantKind.AGENT,
       }[this]!;
 }
 
@@ -275,15 +282,15 @@ extension DegradationPreferenceExt on DegradationPreference {
 }
 
 extension RoomOptionsEx on RoomOptions {
-  lk_models.Encryption_Type get lkEncryptionType {
+  qriibkitModels.Encryption_Type get qriibKitEncryptionType {
     // ignore: deprecated_member_use_from_same_package
     final e2ee = encryption ?? e2eeOptions;
     return (e2ee != null)
         ? {
-            EncryptionType.kNone: lk_models.Encryption_Type.NONE,
-            EncryptionType.kGcm: lk_models.Encryption_Type.GCM,
-            EncryptionType.kCustom: lk_models.Encryption_Type.CUSTOM,
+            EncryptionType.kNone: qriibkitModels.Encryption_Type.NONE,
+            EncryptionType.kGcm: qriibkitModels.Encryption_Type.GCM,
+            EncryptionType.kCustom: qriibkitModels.Encryption_Type.CUSTOM,
           }[e2ee.encryptionType]!
-        : lk_models.Encryption_Type.NONE;
+        : qriibkitModels.Encryption_Type.NONE;
   }
 }

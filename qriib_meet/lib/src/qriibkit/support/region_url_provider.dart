@@ -1,3 +1,4 @@
+// Modified by Qriib.
 import 'dart:convert' show json;
 
 import 'package:fixnum/fixnum.dart';
@@ -5,16 +6,16 @@ import 'package:http/http.dart' as http;
 
 import '../exceptions.dart';
 import '../logger.dart';
-import '../proto/livekit_rtc.pb.dart' as lk_models;
+import '../proto/qriibkit_rtc.pb.dart' as qriibkitModels;
 
 class RegionUrlProvider {
   Uri serverUrl;
 
   String token;
 
-  lk_models.RegionSettings? regionSettings;
+  qriibkitModels.RegionSettings? regionSettings;
 
-  List<lk_models.RegionInfo> attemptedRegions = [];
+  List<qriibkitModels.RegionInfo> attemptedRegions = [];
 
   int lastUpdateAt = 0;
 
@@ -36,7 +37,7 @@ class RegionUrlProvider {
   Future<String?> getNextBestRegionUrl() async {
     if (!isCloud()) {
       throw Exception(
-          'region availability is only supported for LiveKit Cloud domains');
+          'region availability is only supported for QriibKit Cloud domains');
     }
     if (regionSettings == null ||
         DateTime.timestamp().microsecondsSinceEpoch - lastUpdateAt >
@@ -62,7 +63,7 @@ class RegionUrlProvider {
   }
 
   /* @internal */
-  Future<lk_models.RegionSettings> fetchRegionSettings() async {
+  Future<qriibkitModels.RegionSettings> fetchRegionSettings() async {
     final url = '${getCloudConfigUrl(serverUrl)}/regions';
     final http.Response regionSettingsResponse =
         await http.get(Uri.parse(url), headers: {
@@ -71,19 +72,20 @@ class RegionUrlProvider {
     if (regionSettingsResponse.statusCode == 200) {
       final mapData = json.decode(regionSettingsResponse.body);
       final regions = (mapData['regions'] as List<dynamic>)
-          .map((region) => lk_models.RegionInfo(
+          .map((region) => qriibkitModels.RegionInfo(
               distance: Int64(int.parse(region['distance'])),
               region: region['region'],
               url: region['url']))
           .toList();
-      final regionSettings = lk_models.RegionSettings(
+      final regionSettings = qriibkitModels.RegionSettings(
         regions: regions,
       );
       lastUpdateAt = DateTime.timestamp().microsecondsSinceEpoch;
       return regionSettings;
     } else {
       throw ConnectException(
-          'Could not fetch region settings: ${regionSettingsResponse.body}, status: ${regionSettingsResponse.statusCode}',
+          'Could not fetch QriibKit region settings '
+          '(status ${regionSettingsResponse.statusCode})',
           reason: regionSettingsResponse.statusCode == 401
               ? ConnectionErrorReason.NotAllowed
               : ConnectionErrorReason.InternalError,
@@ -91,7 +93,7 @@ class RegionUrlProvider {
     }
   }
 
-  void setServerReportedRegions(lk_models.RegionSettings regions) {
+  void setServerReportedRegions(qriibkitModels.RegionSettings regions) {
     regionSettings = regions;
     lastUpdateAt = DateTime.timestamp().millisecondsSinceEpoch;
   }
@@ -101,20 +103,20 @@ class RegionUrlProvider {
   }
 }
 
-extension RegionInfoExtension on lk_models.RegionInfo {
-  lk_models.RegionInfo fromJson(Map<String, dynamic> json) =>
-      lk_models.RegionInfo(
+extension RegionInfoExtension on qriibkitModels.RegionInfo {
+  qriibkitModels.RegionInfo fromJson(Map<String, dynamic> json) =>
+      qriibkitModels.RegionInfo(
         region: json['region'],
         url: json['url'],
         distance: json['distance'],
       );
 }
 
-extension RegionSettingsExtension on lk_models.RegionSettings {
-  lk_models.RegionSettings fromJson(Map<String, dynamic> json) =>
-      lk_models.RegionSettings(
+extension RegionSettingsExtension on qriibkitModels.RegionSettings {
+  qriibkitModels.RegionSettings fromJson(Map<String, dynamic> json) =>
+      qriibkitModels.RegionSettings(
         regions: json['regions']
-            .map((region) => lk_models.RegionInfo.fromJson(region))
+            .map((region) => qriibkitModels.RegionInfo.fromJson(region))
             .toList(),
       );
 }

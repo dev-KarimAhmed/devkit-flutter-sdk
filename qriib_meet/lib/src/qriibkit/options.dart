@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -88,7 +89,7 @@ class RoomOptions {
 
   final AudioOutputOptions defaultAudioOutputOptions;
 
-  /// AdaptiveStream lets LiveKit automatically manage quality of subscribed
+  /// AdaptiveStream lets QriibKit automatically manage quality of subscribed
   /// video tracks to optimize for bandwidth and CPU.
   /// When attached video elements are visible, it'll choose an appropriate
   /// resolution based on the size of largest video element it's attached to.
@@ -250,7 +251,7 @@ class VideoPublishOptions extends PublishOptions {
   final VideoEncoding? screenShareEncoding;
 
   /// Whether to enable simulcast or not.
-  /// https://blog.livekit.io/an-introduction-to-webrtc-simulcast-6c5f1f6402eb
+  /// QriibKit manages multiple quality layers when simulcast is enabled.
   /// Defaults to true.
   final bool simulcast;
 

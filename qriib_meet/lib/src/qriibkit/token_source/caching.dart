@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -143,13 +144,13 @@ class CachingTokenSource implements TokenSourceConfigurable {
           cached.options == options &&
           _validator(cached.options, cached.response)) {
         completer.complete(cached.response);
-        return resultFuture;
+        return await resultFuture;
       }
 
       final response = await _wrapped.fetch(options);
       await _store.store(options, response);
       completer.complete(response);
-      return resultFuture;
+      return await resultFuture;
     } catch (e, stackTrace) {
       completer.completeError(e, stackTrace);
       rethrow;

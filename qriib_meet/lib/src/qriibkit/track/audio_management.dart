@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -111,7 +112,7 @@ Future<void> _onAudioTrackCountDidChange() async {
     logger.fine('didUpdateSate: $_audioTrackState');
 
     NativeAudioConfiguration? config;
-    if (lkPlatformIs(PlatformType.iOS)) {
+    if (qriibKitPlatformIs(PlatformType.iOS)) {
       // Only iOS for now...
       config = await onConfigureNativeAudio.call(_audioTrackState);
 
@@ -167,7 +168,7 @@ Future<NativeAudioConfiguration> defaultNativeAudioConfigurationFunc(
 class NativeAudioManagement {
   static Future<void> start() async {
     // Audio configuration for Android.
-    if (lkPlatformIs(PlatformType.android)) {
+    if (qriibKitPlatformIs(PlatformType.android)) {
       if (Native.bypassVoiceProcessing) {
         await rtc.Helper.setAndroidAudioConfiguration(
             rtc.AndroidAudioConfiguration.media);
@@ -179,7 +180,7 @@ class NativeAudioManagement {
   }
 
   static Future<void> stop() async {
-    if (lkPlatformIs(PlatformType.android)) {
+    if (qriibKitPlatformIs(PlatformType.android)) {
       await rtc.Helper.clearAndroidCommunicationDevice();
     }
   }

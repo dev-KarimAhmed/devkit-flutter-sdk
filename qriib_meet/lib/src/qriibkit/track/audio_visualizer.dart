@@ -1,3 +1,4 @@
+// Modified by Qriib.
 import 'package:uuid/uuid.dart' as uuid;
 
 import '../events.dart' show AudioVisualizerEvent;

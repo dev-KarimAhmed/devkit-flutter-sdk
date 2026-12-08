@@ -12,6 +12,7 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ * Modified by Qriib.
  */
 
 import flutter_webrtc
@@ -36,11 +37,11 @@ let sampleRateKey = "sampleRate"
 let channelsKey = "channels"
 
 class AudioProcessors {
-    var track: AudioTrack
+    var track: QriibAudioTrack
     var visualizers: [String: Visualizer] = [:]
     var renderers: [String: AudioRenderer] = [:]
 
-    init(track: AudioTrack) {
+    init(track: QriibAudioTrack) {
         self.track = track
     }
 }
@@ -132,11 +133,11 @@ public class QriibMeetMediaPlugin: NSObject, FlutterPlugin {
 
         let webrtc = FlutterWebRTCPlugin.sharedSingleton()
 
-        var audioTrack: AudioTrack?
+        var audioTrack: QriibAudioTrack?
         if let track = webrtc?.localTracks![trackId] as? LocalAudioTrack {
-            audioTrack = LKLocalAudioTrack(name: trackId, track: track)
+            audioTrack = QriibLocalAudioTrack(name: trackId, track: track)
         } else if let track = webrtc?.remoteTrack(forId: trackId) as? RTCAudioTrack {
-            audioTrack = LKRemoteAudioTrack(name: trackId, track: track)
+            audioTrack = QriibRemoteAudioTrack(name: trackId, track: track)
         }
 
         guard let audioTrack else {
@@ -311,13 +312,13 @@ public class QriibMeetMediaPlugin: NSObject, FlutterPlugin {
            let category = categoryMap[string]
         {
             configuration.category = category.rawValue
-            print("[LiveKit] Configuring category: ", configuration.category)
+            print("[QriibKit] Configuring category: ", configuration.category)
         }
 
         // CategoryOptions
         if let strings = args["appleAudioCategoryOptions"] as? [String] {
             configuration.categoryOptions = categoryOptions(fromFlutter: strings)
-            print("[LiveKit] Configuring categoryOptions: ", strings)
+            print("[QriibKit] Configuring categoryOptions: ", strings)
         }
 
         // Mode
@@ -325,7 +326,7 @@ public class QriibMeetMediaPlugin: NSObject, FlutterPlugin {
            let mode = modeMap[string]
         {
             configuration.mode = mode.rawValue
-            print("[LiveKit] Configuring mode: ", configuration.mode)
+            print("[QriibKit] Configuring mode: ", configuration.mode)
         }
 
         // get `RTCAudioSession` and lock
@@ -335,7 +336,7 @@ public class QriibMeetMediaPlugin: NSObject, FlutterPlugin {
         var isLocked = true
         let unlock = {
             guard isLocked else {
-                print("[LiveKit] not locked, ignoring unlock")
+                print("[QriibKit] not locked, ignoring unlock")
                 return
             }
             rtcSession.unlockForConfiguration()
@@ -351,7 +352,7 @@ public class QriibMeetMediaPlugin: NSObject, FlutterPlugin {
             try rtcSession.setConfiguration(configuration, active: true)
             // unlock here before configuring `AVAudioSession`
             // unlock()
-            print("[LiveKit] RTCAudioSession Configure success")
+            print("[QriibKit] RTCAudioSession Configure success")
 
             // also configure longFormAudio
             // let avSession = AVAudioSession.sharedInstance()
@@ -359,7 +360,7 @@ public class QriibMeetMediaPlugin: NSObject, FlutterPlugin {
             //                      mode: AVAudioSession.Mode(rawValue: configuration.mode),
             //                      policy: .default,
             //                      options: configuration.categoryOptions)
-            // print("[LiveKit] AVAudioSession Configure success")
+            // print("[QriibKit] AVAudioSession Configure success")
 
             // preferSpeakerOutput
             if let preferSpeakerOutput = args["preferSpeakerOutput"] as? Bool {
@@ -367,7 +368,7 @@ public class QriibMeetMediaPlugin: NSObject, FlutterPlugin {
             }
             result(true)
         } catch {
-            print("[LiveKit] Configure audio error: ", error)
+            print("[QriibKit] Configure audio error: ", error)
             result(FlutterError(code: "configure", message: error.localizedDescription, details: nil))
         }
         #endif
@@ -391,7 +392,7 @@ public class QriibMeetMediaPlugin: NSObject, FlutterPlugin {
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         guard let args = call.arguments as? [String: Any?] else {
-            print("[LiveKit] arguments must be a dictionary")
+            print("[QriibKit] arguments must be a dictionary")
             result(FlutterMethodNotImplemented)
             return
         }
@@ -410,6 +411,8 @@ public class QriibMeetMediaPlugin: NSObject, FlutterPlugin {
         case "osVersionString":
             result(QriibMeetMediaPlugin.osVersionString())
         #if os(iOS)
+        case "hasBroadcastExtension":
+            result(BroadcastBundleInfo.isAvailable)
         case "broadcastRequestActivation":
             BroadcastManager.shared.requestActivation()
             result(true)
@@ -418,7 +421,7 @@ public class QriibMeetMediaPlugin: NSObject, FlutterPlugin {
             result(true)
         #endif
         default:
-            print("[LiveKit] method not found: ", call.method)
+            print("[QriibKit] method not found: ", call.method)
             result(FlutterMethodNotImplemented)
         }
     }

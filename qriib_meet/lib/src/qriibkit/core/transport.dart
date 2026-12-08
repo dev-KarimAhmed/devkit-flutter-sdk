@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -13,6 +14,7 @@
 // limitations under the License.
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:sdp_transform/sdp_transform.dart' as sdp_transform;
@@ -174,7 +176,7 @@ class Transport extends Disposable {
       }
     }
 
-    if (restartingIce && !lkPlatformIs(PlatformType.web)) {
+    if (restartingIce && !qriibKitPlatformIs(PlatformType.web)) {
       await pc.restartIce();
     }
 
@@ -182,11 +184,11 @@ class Transport extends Disposable {
     logger.fine('starting to negotiate');
     final offer = await pc.createOffer(options?.toMap() ?? <String, dynamic>{});
 
-    final sdpParsed = sdp_transform.parse(offer.sdp ?? '');
+    final sdpParsed = _parseOffer(offer.sdp ?? '');
     sdpParsed['media']?.forEach((media) {
       if (media['type'] == 'video') {
         ensureVideoDDExtensionForSVC(media, media['type'], media['port'],
-            media['protocol'], media['payloads']);
+            media['protocol'], media['payloads']?.toString());
 
         // mung sdp for codec bitrate setting that can't apply by sendEncoding
         for (var trackbr in _bitrateTrackers) {
@@ -231,6 +233,24 @@ class Transport extends Disposable {
       throw NegotiationError(e.toString());
     }
     onOffer?.call(offer);
+  }
+
+  static Map<String, dynamic> _parseOffer(String sdp) {
+    final session = sdp_transform.parse(sdp);
+    // sdp_transform coerces numeric-looking strings to integers. ICE
+    // credentials are opaque and must match the native transport byte for byte.
+    var section = session;
+    var mediaIndex = 0;
+    for (final line in const LineSplitter().convert(sdp)) {
+      if (line.startsWith('m=')) {
+        section = session['media'][mediaIndex++];
+      } else if (line.startsWith('a=ice-ufrag:')) {
+        section['iceUfrag'] = line.substring('a=ice-ufrag:'.length);
+      } else if (line.startsWith('a=ice-pwd:')) {
+        section['icePwd'] = line.substring('a=ice-pwd:'.length);
+      }
+    }
+    return session;
   }
 
   Future<void> addIceCandidate(rtc.RTCIceCandidate candidate) async {
@@ -317,16 +337,19 @@ class Transport extends Disposable {
       sd.sdp = munged;
       try {
         logger.fine('setting munged ${remote == true ? 'remote' : 'local'}');
-        logger.finer('description munged: $munged ');
+        logger.finer(
+          'Munged SDP (type: ${sd.type}, length: ${munged.length})',
+        );
         if (remote == true) {
           await pc.setRemoteDescription(sd);
         } else {
           await pc.setLocalDescription(sd);
         }
         return;
-      } catch (e) {
+      } catch (_) {
         logger.warning(
-            'not able to set ${sd.type}, falling back to unmodified sdp error: $e, sdp: $munged ');
+          'SDP apply failed (type: ${sd.type}, length: ${munged.length})',
+        );
         sd.sdp = originalSdp;
       }
     }
@@ -337,9 +360,12 @@ class Transport extends Disposable {
       } else {
         await pc.setLocalDescription(sd);
       }
-    } catch (e) {
+    } catch (_) {
       // this error cannot always be caught.ght
-      logger.warning('unable to set ${sd.type}, error: $e, sdp: ${sd.sdp}');
+      logger.warning(
+        'SDP apply failed (type: ${sd.type}, '
+        'length: ${sd.sdp?.length ?? 0})',
+      );
       rethrow;
     }
   }

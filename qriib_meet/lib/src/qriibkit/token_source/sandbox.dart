@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -14,18 +15,18 @@
 
 import 'endpoint.dart';
 
-/// A token source that queries LiveKit's sandbox token server for development and testing.
+/// A token source that queries QriibKit's sandbox token server for development and testing.
 ///
-/// This token source connects to LiveKit Cloud's sandbox environment, which is perfect for
-/// quick prototyping and getting started with LiveKit development.
+/// This token source connects to QriibKit Cloud's sandbox environment, which is perfect for
+/// quick prototyping and getting started with QriibKit development.
 ///
 /// **Warning:** This token source is **insecure** and should **never** be used in production.
 ///
 /// For production use, implement [EndpointTokenSource] with your own backend or use [CustomTokenSource].
 class SandboxTokenSource extends EndpointTokenSource {
-  /// Initialize with a sandbox ID from LiveKit Cloud.
+  /// Initialize with a sandbox ID from QriibKit Cloud.
   ///
-  /// The [sandboxId] is obtained from your LiveKit Cloud project's sandbox settings.
+  /// The [sandboxId] is obtained from your QriibKit Cloud project's sandbox settings.
   SandboxTokenSource({
     required String sandboxId,
   }) : super(

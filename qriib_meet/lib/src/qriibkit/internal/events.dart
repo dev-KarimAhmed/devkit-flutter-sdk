@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -18,8 +19,8 @@ import 'package:meta/meta.dart';
 
 import '../e2ee/options.dart';
 import '../events.dart';
-import '../proto/livekit_models.pb.dart' as lk_models;
-import '../proto/livekit_rtc.pb.dart' as lk_rtc;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
+import '../proto/qriibkit_rtc.pb.dart' as qriibkitRtc;
 import '../track/local/local.dart';
 import '../track/options.dart';
 import '../track/track.dart';
@@ -141,25 +142,31 @@ class InternalTrackMuteUpdatedEvent with TrackEvent, InternalEvent {
 @internal
 // Received a JoinResponse from the server.
 class SignalJoinResponseEvent with SignalEvent, InternalEvent {
-  final lk_rtc.JoinResponse response;
+  final qriibkitRtc.JoinResponse response;
   const SignalJoinResponseEvent({
     required this.response,
   });
 
   @override
-  String toString() => '${runtimeType}(response: ${response})';
+  String toString() => '$runtimeType(serverVersion: ${response.serverVersion}, '
+      'iceServers: ${response.iceServers.length}, '
+      'subscriberPrimary: ${response.subscriberPrimary}, '
+      'forceRelay: ${response.clientConfiguration.forceRelay})';
 }
 
 @internal
 // Received a ReconnectResponse from the server.
 class SignalReconnectResponseEvent with SignalEvent, InternalEvent {
-  final lk_rtc.ReconnectResponse response;
+  final qriibkitRtc.ReconnectResponse response;
   const SignalReconnectResponseEvent({
     required this.response,
   });
 
   @override
-  String toString() => '${runtimeType}(response: ${response})';
+  String toString() =>
+      '$runtimeType(iceServers: ${response.iceServers.length}, '
+      'forceRelay: ${response.clientConfiguration.forceRelay}, '
+      'lastMessageSeq: ${response.lastMessageSeq})';
 }
 
 @internal
@@ -177,13 +184,16 @@ class SignalConnectivityChangedEvent with SignalEvent, InternalEvent {
 
 @internal
 class EngineJoinResponseEvent with EngineEvent, InternalEvent {
-  final lk_rtc.JoinResponse response;
+  final qriibkitRtc.JoinResponse response;
   const EngineJoinResponseEvent({
     required this.response,
   });
 
   @override
-  String toString() => '${runtimeType}(response: ${response})';
+  String toString() => '$runtimeType(serverVersion: ${response.serverVersion}, '
+      'iceServers: ${response.iceServers.length}, '
+      'subscriberPrimary: ${response.subscriberPrimary}, '
+      'forceRelay: ${response.clientConfiguration.forceRelay})';
 }
 
 @internal
@@ -340,7 +350,8 @@ class SignalOfferEvent with SignalEvent, InternalEvent {
   });
 
   @override
-  String toString() => '${runtimeType}(sd: ${sd})';
+  String toString() => '$runtimeType(type: ${sd.type}, '
+      'sdpLength: ${sd.sdp?.length ?? 0})';
 }
 
 @internal
@@ -351,13 +362,14 @@ class SignalAnswerEvent with SignalEvent, InternalEvent {
   });
 
   @override
-  String toString() => '${runtimeType}(sd: ${sd})';
+  String toString() => '$runtimeType(type: ${sd.type}, '
+      'sdpLength: ${sd.sdp?.length ?? 0})';
 }
 
 @internal
 class SignalTrickleEvent with SignalEvent, InternalEvent {
   final rtc.RTCIceCandidate candidate;
-  final lk_rtc.SignalTarget target;
+  final qriibkitRtc.SignalTarget target;
   const SignalTrickleEvent({
     required this.candidate,
     required this.target,
@@ -371,7 +383,7 @@ class SignalTrickleEvent with SignalEvent, InternalEvent {
 @internal
 // relayed by Engine
 class SignalParticipantUpdateEvent with SignalEvent, InternalEvent {
-  final List<lk_models.ParticipantInfo> participants;
+  final List<qriibkitModels.ParticipantInfo> participants;
   const SignalParticipantUpdateEvent({
     required this.participants,
   });
@@ -382,7 +394,7 @@ class SignalParticipantUpdateEvent with SignalEvent, InternalEvent {
 
 @internal
 class SignalConnectionQualityUpdateEvent with SignalEvent, InternalEvent {
-  final List<lk_rtc.ConnectionQualityInfo> updates;
+  final List<qriibkitRtc.ConnectionQualityInfo> updates;
   const SignalConnectionQualityUpdateEvent({
     required this.updates,
   });
@@ -394,7 +406,7 @@ class SignalConnectionQualityUpdateEvent with SignalEvent, InternalEvent {
 @internal
 class SignalLocalTrackPublishedEvent with SignalEvent, InternalEvent {
   final String cid;
-  final lk_models.TrackInfo track;
+  final qriibkitModels.TrackInfo track;
 
   const SignalLocalTrackPublishedEvent({
     required this.cid,
@@ -431,7 +443,7 @@ class SignalLocalTrackSubscribedEvent with SignalEvent, InternalEvent {
 
 @internal
 class SignalRoomUpdateEvent with SignalEvent, InternalEvent {
-  final lk_models.Room room;
+  final qriibkitModels.Room room;
 
   const SignalRoomUpdateEvent({required this.room});
 
@@ -443,7 +455,7 @@ class SignalRoomUpdateEvent with SignalEvent, InternalEvent {
 // Speaker update received through websocket
 // relayed by Engine
 class SignalSpeakersChangedEvent with SignalEvent, InternalEvent {
-  final List<lk_models.SpeakerInfo> speakers;
+  final List<qriibkitModels.SpeakerInfo> speakers;
 
   const SignalSpeakersChangedEvent({
     required this.speakers,
@@ -456,7 +468,7 @@ class SignalSpeakersChangedEvent with SignalEvent, InternalEvent {
 @internal
 // Event received through data channel
 class EngineActiveSpeakersUpdateEvent with EngineEvent, InternalEvent {
-  final List<lk_models.SpeakerInfo> speakers;
+  final List<qriibkitModels.SpeakerInfo> speakers;
   const EngineActiveSpeakersUpdateEvent({
     required this.speakers,
   });
@@ -468,11 +480,11 @@ class EngineActiveSpeakersUpdateEvent with EngineEvent, InternalEvent {
 @internal
 class SignalLeaveEvent with SignalEvent, InternalEvent {
   bool get canReconnect => request.canReconnect;
-  lk_rtc.LeaveRequest_Action get action => request.action;
-  lk_models.DisconnectReason get reason => request.reason;
-  lk_rtc.RegionSettings? get regions =>
+  qriibkitRtc.LeaveRequest_Action get action => request.action;
+  qriibkitModels.DisconnectReason get reason => request.reason;
+  qriibkitRtc.RegionSettings? get regions =>
       request.hasReason() ? request.regions : null;
-  final lk_rtc.LeaveRequest request;
+  final qriibkitRtc.LeaveRequest request;
   const SignalLeaveEvent({
     required this.request,
   });
@@ -497,7 +509,7 @@ class SignalRemoteMuteTrackEvent with SignalEvent, InternalEvent {
 
 @internal
 class SignalStreamStateUpdatedEvent with SignalEvent, InternalEvent {
-  final List<lk_rtc.StreamStateInfo> updates;
+  final List<qriibkitRtc.StreamStateInfo> updates;
   const SignalStreamStateUpdatedEvent({
     required this.updates,
   });
@@ -509,8 +521,8 @@ class SignalStreamStateUpdatedEvent with SignalEvent, InternalEvent {
 @internal
 class SignalSubscribedQualityUpdatedEvent with SignalEvent, InternalEvent {
   final String trackSid;
-  final List<lk_rtc.SubscribedQuality> subscribedQualities;
-  final List<lk_rtc.SubscribedCodec> subscribedCodecs;
+  final List<qriibkitRtc.SubscribedQuality> subscribedQualities;
+  final List<qriibkitRtc.SubscribedCodec> subscribedCodecs;
   const SignalSubscribedQualityUpdatedEvent({
     required this.trackSid,
     required this.subscribedCodecs,
@@ -547,7 +559,7 @@ class SignalTokenUpdatedEvent with SignalEvent, InternalEvent {
   });
 
   @override
-  String toString() => '${runtimeType}(token: ${token})';
+  String toString() => '$runtimeType(token: [redacted])';
 }
 
 // ----------------------------------------------------------------------
@@ -572,8 +584,8 @@ class EngineTrackAddedEvent with EngineEvent, InternalEvent {
 
 @internal
 class EngineDataPacketReceivedEvent with EngineEvent, InternalEvent {
-  final lk_models.UserPacket packet;
-  final lk_models.DataPacket_Kind kind;
+  final qriibkitModels.UserPacket packet;
+  final qriibkitModels.DataPacket_Kind kind;
   final String identity;
   const EngineDataPacketReceivedEvent({
     required this.packet,
@@ -588,7 +600,7 @@ class EngineDataPacketReceivedEvent with EngineEvent, InternalEvent {
 
 @internal
 class EngineTranscriptionReceivedEvent with EngineEvent, InternalEvent {
-  final lk_models.Transcription transcription;
+  final qriibkitModels.Transcription transcription;
   final String identity;
   const EngineTranscriptionReceivedEvent({
     required this.transcription,
@@ -602,7 +614,7 @@ class EngineTranscriptionReceivedEvent with EngineEvent, InternalEvent {
 
 @internal
 class EngineSipDtmfReceivedEvent with EngineEvent, InternalEvent {
-  final lk_models.SipDTMF dtmf;
+  final qriibkitModels.SipDTMF dtmf;
   final String identity;
   const EngineSipDtmfReceivedEvent({
     required this.dtmf,
@@ -615,7 +627,7 @@ class EngineSipDtmfReceivedEvent with EngineEvent, InternalEvent {
 
 @internal
 class EngineRPCRequestReceivedEvent with EngineEvent, InternalEvent {
-  final lk_models.RpcRequest request;
+  final qriibkitModels.RpcRequest request;
   String get requestId => request.id;
   final String identity;
   const EngineRPCRequestReceivedEvent({
@@ -630,10 +642,10 @@ class EngineRPCRequestReceivedEvent with EngineEvent, InternalEvent {
 
 @internal
 class EngineRPCResponseReceivedEvent with EngineEvent, InternalEvent {
-  final lk_models.RpcResponse response;
+  final qriibkitModels.RpcResponse response;
   String get requestId => response.requestId;
   final String identity;
-  lk_models.RpcError? get error => response.error;
+  qriibkitModels.RpcError? get error => response.error;
   String get payload => response.payload;
   const EngineRPCResponseReceivedEvent({
     required this.response,
@@ -647,7 +659,7 @@ class EngineRPCResponseReceivedEvent with EngineEvent, InternalEvent {
 
 @internal
 class EngineRPCAckReceivedEvent with EngineEvent, InternalEvent {
-  final lk_models.RpcAck ack;
+  final qriibkitModels.RpcAck ack;
   String get requestId => ack.requestId;
   final String identity;
   const EngineRPCAckReceivedEvent({
@@ -661,7 +673,7 @@ class EngineRPCAckReceivedEvent with EngineEvent, InternalEvent {
 
 @internal
 class EngineDataStreamHeaderEvent with EngineEvent, InternalEvent {
-  final lk_models.DataStream_Header header;
+  final qriibkitModels.DataStream_Header header;
   final String identity;
   final EncryptionType encryptionType;
   const EngineDataStreamHeaderEvent({
@@ -677,7 +689,7 @@ class EngineDataStreamHeaderEvent with EngineEvent, InternalEvent {
 
 @internal
 class EngineDataStreamChunkEvent with EngineEvent, InternalEvent {
-  final lk_models.DataStream_Chunk chunk;
+  final qriibkitModels.DataStream_Chunk chunk;
   final EncryptionType encryptionType;
   final String identity;
   const EngineDataStreamChunkEvent({
@@ -693,7 +705,7 @@ class EngineDataStreamChunkEvent with EngineEvent, InternalEvent {
 
 @internal
 class EngineDataStreamTrailerEvent with EngineEvent, InternalEvent {
-  final lk_models.DataStream_Trailer trailer;
+  final qriibkitModels.DataStream_Trailer trailer;
   final String identity;
   final EncryptionType encryptionType;
   const EngineDataStreamTrailerEvent({

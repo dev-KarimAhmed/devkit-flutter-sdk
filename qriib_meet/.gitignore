@@ -27,9 +27,11 @@ migrate_working_dir/
 /pubspec_overrides.yaml
 **/doc/api/
 .dart_tool/
+.worktrees/
 .flutter-plugins-dependencies
 /build/
 /coverage/
-.gradle/
+
+# Gradle build cache (plugin module)
 android/.gradle/
-android/build/
+example/android/.gradle/

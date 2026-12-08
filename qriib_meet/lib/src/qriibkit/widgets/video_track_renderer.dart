@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -94,7 +95,7 @@ class _VideoTrackRendererState extends State<VideoTrackRenderer> {
   late GlobalKey _internalKey;
 
   Future<rtc.VideoRenderer> _initializeRenderer() async {
-    if (lkPlatformIs(PlatformType.iOS) &&
+    if (qriibKitPlatformIs(PlatformType.iOS) &&
         widget.renderMode == VideoRenderMode.platformView) {
       return Null as Future<rtc.VideoRenderer>;
     }
@@ -197,7 +198,7 @@ class _VideoTrackRendererState extends State<VideoTrackRenderer> {
       }());
     }
 
-    if ([BrowserType.safari, BrowserType.firefox].contains(lkBrowser()) &&
+    if ([BrowserType.safari, BrowserType.firefox].contains(qriibKitBrowser()) &&
         oldWidget.key != widget.key) {
       _renderer?.srcObject = widget.track.mediaStream;
     }
@@ -223,7 +224,7 @@ class _VideoTrackRendererState extends State<VideoTrackRenderer> {
         );
 
   Widget _videoRendererView() {
-    if (lkPlatformIs(PlatformType.iOS) &&
+    if (qriibKitPlatformIs(PlatformType.iOS) &&
         widget.renderMode == VideoRenderMode.platformView) {
       return rtc.RTCVideoPlatFormView(
         mirror: _shouldMirror(),
@@ -247,7 +248,7 @@ class _VideoTrackRendererState extends State<VideoTrackRenderer> {
       future: _initializeRenderer(),
       builder: (context, snapshot) {
         if ((snapshot.hasData && _renderer != null) ||
-            (lkPlatformIs(PlatformType.iOS) &&
+            (qriibKitPlatformIs(PlatformType.iOS) &&
                 widget.renderMode == VideoRenderMode.platformView)) {
           return Builder(
             key: _internalKey,
@@ -258,7 +259,8 @@ class _VideoTrackRendererState extends State<VideoTrackRenderer> {
                 widget.track.onVideoViewBuild?.call(_internalKey);
               });
 
-              if (!lkPlatformIsMobile() || widget.track is! LocalVideoTrack) {
+              if (!qriibKitPlatformIsMobile() ||
+                  widget.track is! LocalVideoTrack) {
                 return _videoRendererView();
               }
               return LayoutBuilder(

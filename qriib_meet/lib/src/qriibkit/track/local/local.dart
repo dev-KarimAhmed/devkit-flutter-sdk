@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -178,8 +179,8 @@ abstract class LocalTrack extends Track {
 
         // Remove resolution settings to fix low-resolution screen share on Safari 17.
         // related bug: https://bugs.webkit.org/show_bug.cgi?id=263015
-        if (lkBrowser() == BrowserType.safari &&
-            lkBrowserVersion().major == 17) {
+        if (qriibKitBrowser() == BrowserType.safari &&
+            qriibKitBrowserVersion().major == 17) {
           constraints['video'] = true;
         }
       }

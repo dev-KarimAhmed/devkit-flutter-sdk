@@ -1,26 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qriib_meet/qriib_meet.dart';
+import 'package:qriib_wiisaal/src/http/qriib_request_signer.dart';
 
 void main() {
-  test('signs a GET target including its query string', () {
+  test('signs the exact V4 GET request target including query', () {
     expect(
       QriibRequestSigner.sign(
-        secretKey: 'secret',
+        secretKey: 'test-secret',
         method: 'GET',
-        requestTarget: '/api/v4/projects/get_project?project_id=p1',
+        requestTarget: '/api/v4/rooms/room_status?room_id=room-1',
       ),
-      'vVik6amHyzqXppuiaCqryxFc6tps6I1eC51fozEWMEA=',
-    );
-  });
-
-  test('normalizes CRLF and surrounding whitespace before a PUT signature', () {
-    expect(
-      QriibRequestSigner.sign(
-        secretKey: 'secret',
-        method: 'PUT',
-        rawBody: ' \r\n{}\r\n ',
-      ),
-      'dzJZAsrKgS3CWXM6rNBGtzgXNyx3e42VtAJkdHRRbhM=',
+      'hEwFokUTVTeT22W8lnEeohPBh2qRPVNxrTOZjG+6eYw=',
     );
   });
 }

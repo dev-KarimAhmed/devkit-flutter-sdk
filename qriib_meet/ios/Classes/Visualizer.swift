@@ -12,6 +12,7 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ * Modified by Qriib.
  */
 
 import AVFoundation
@@ -46,9 +47,9 @@ public class Visualizer: NSObject, RTCAudioRenderer, FlutterStreamHandler {
     public var bands: [Float]
 
     private let _processor: AudioVisualizeProcessor
-    private weak var _track: AudioTrack?
+    private weak var _track: QriibAudioTrack?
 
-    public init(track: AudioTrack?,
+    public init(track: QriibAudioTrack?,
                 binaryMessenger: FlutterBinaryMessenger,
                 bandCount: Int = 7,
                 isCentered: Bool = true,

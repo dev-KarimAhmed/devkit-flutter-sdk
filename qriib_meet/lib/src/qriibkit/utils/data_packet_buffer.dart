@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -15,10 +16,10 @@
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 
 import '../logger.dart' show logger;
-import '../proto/livekit_models.pb.dart' as lk_models;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
 
 class BufferedDataPacket {
-  final lk_models.DataPacket packet;
+  final qriibkitModels.DataPacket packet;
   final rtc.RTCDataChannelMessage message;
   final int sequence;
 

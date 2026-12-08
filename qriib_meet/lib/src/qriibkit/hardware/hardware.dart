@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -123,7 +124,7 @@ class Hardware {
   }
 
   Future<void> selectAudioOutput(MediaDevice device) async {
-    if (!lkPlatformIsDesktop()) {
+    if (!qriibKitPlatformIsDesktop()) {
       logger.warning('selectAudioOutput is only supported on Desktop');
       return;
     }
@@ -132,7 +133,7 @@ class Hardware {
   }
 
   Future<void> selectAudioInput(MediaDevice device) async {
-    if (lkPlatformIs(PlatformType.web) || lkPlatformIsMobile()) {
+    if (qriibKitPlatformIs(PlatformType.web) || qriibKitPlatformIsMobile()) {
       logger.warning('selectAudioInput is only supported on Windows/macOS');
       return;
     }
@@ -143,7 +144,7 @@ class Hardware {
   @Deprecated('use setSpeakerphoneOn')
   Future<void> setPreferSpeakerOutput(bool enable) => setSpeakerphoneOn(enable);
 
-  bool get canSwitchSpeakerphone => lkPlatformIsMobile();
+  bool get canSwitchSpeakerphone => qriibKitPlatformIsMobile();
 
   /// [enable] set speakerphone on or off, by default wired/bluetooth headsets will still
   /// be prioritized even if set to true.
@@ -154,9 +155,9 @@ class Hardware {
     if (canSwitchSpeakerphone) {
       _preferSpeakerOutput = enable;
       _forceSpeakerOutput = forceSpeakerOutput;
-      if (lkPlatformIs(PlatformType.iOS)) {
+      if (qriibKitPlatformIs(PlatformType.iOS)) {
         NativeAudioConfiguration? config;
-        if (lkPlatformIs(PlatformType.iOS)) {
+        if (qriibKitPlatformIs(PlatformType.iOS)) {
           // Only iOS for now...
           config = await onConfigureNativeAudio.call(audioTrackState);
           if (_preferSpeakerOutput && _forceSpeakerOutput) {
@@ -189,7 +190,7 @@ class Hardware {
       if (facingMode != null) 'facingMode': facingMode ? 'user' : 'environment',
     };
     if (device != null) {
-      if (lkPlatformIs(PlatformType.web)) {
+      if (qriibKitPlatformIs(PlatformType.web)) {
         constraints['deviceId'] = device.deviceId;
       } else {
         constraints['optional'] = [

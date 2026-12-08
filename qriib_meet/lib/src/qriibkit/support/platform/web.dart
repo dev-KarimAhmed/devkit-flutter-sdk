@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,18 +22,18 @@ import 'package:web/web.dart' as web;
 
 import '../platform.dart';
 
-PlatformType lkPlatformImplementation() => PlatformType.web;
+PlatformType qriibKitPlatformImplementation() => PlatformType.web;
 
-bool lkPlatformIsWebMobileImplementation() {
+bool qriibKitPlatformIsWebMobileImplementation() {
   return (defaultTargetPlatform == TargetPlatform.iOS ||
       defaultTargetPlatform == TargetPlatform.android);
 }
 
-bool lkE2EESupportedImplementation() {
+bool qriibKitE2EESupportedImplementation() {
   return isInsertableStreamSupported() || isScriptTransformSupported();
 }
 
-bool lkPlatformIsTestImplementation() => false;
+bool qriibKitPlatformIsTestImplementation() => false;
 
 bool isScriptTransformSupported() {
   return web.window
@@ -49,7 +50,7 @@ bool isInsertableStreamSupported() {
           .isDefinedAndNotNull;
 }
 
-BrowserType lkBrowserImplementation() {
+BrowserType qriibKitBrowserImplementation() {
   final ua = web.window.navigator.userAgent;
   final vendor = web.window.navigator.vendor;
   final appVersion = web.window.navigator.appVersion;
@@ -66,7 +67,7 @@ BrowserType lkBrowserImplementation() {
   return BrowserType.unknown;
 }
 
-BrowserVersion lkBrowserVersionImplementation() {
+BrowserVersion qriibKitBrowserVersionImplementation() {
   final ua = web.window.navigator.userAgent;
   final appVersion = web.window.navigator.appVersion;
 
@@ -83,7 +84,7 @@ BrowserVersion lkBrowserVersionImplementation() {
     return BrowserVersion(major, minor, patch);
   }
 
-  switch (lkBrowserImplementation()) {
+  switch (qriibKitBrowserImplementation()) {
     case BrowserType.chrome:
       return chromeBased('Chrome');
     case BrowserType.firefox:

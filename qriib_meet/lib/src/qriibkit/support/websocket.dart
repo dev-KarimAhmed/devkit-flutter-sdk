@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -37,19 +38,19 @@ class WebSocketEventHandlers {
   });
 }
 
-typedef WebSocketConnector = Future<LiveKitWebSocket> Function(
+typedef WebSocketConnector = Future<QriibKitWebSocket> Function(
   Uri uri, {
   WebSocketEventHandlers? options,
   Map<String, String>? headers,
 });
 
-abstract class LiveKitWebSocket extends Disposable {
+abstract class QriibKitWebSocket extends Disposable {
   void send(List<int> data);
 
-  static Future<LiveKitWebSocket> connect(
+  static Future<QriibKitWebSocket> connect(
     Uri uri, {
     WebSocketEventHandlers? options,
     Map<String, String>? headers,
   }) =>
-      lkWebSocketConnect(uri, options: options, headers: headers);
+      qriibKitWebSocketConnect(uri, options: options, headers: headers);
 }

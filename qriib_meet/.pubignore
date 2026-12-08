@@ -1,0 +1,52 @@
+# Engineering decision records remain in the repository but are not package API.
+/docs/
+/specs/
+/maintenance/
+/superpowers/
+/build/
+**/build/
+**/.build/
+
+# Legal terms and required third-party attribution are part of the archive.
+!LICENSE
+!NOTICE
+
+# Private local configuration, credentials, build-only inputs, and generated documentation.
+/.claude/
+/.vscode/
+/example/.vscode/
+**/.env
+**/.env.*
+**/dart_defines*.json
+/doc/api/
+/coverage/
+
+# Local development artifacts.
+/.worktrees/
+/.superpowers/
+**/.swiftpm/
+**/xcshareddata/swiftpm/configuration/
+/.dart_tool/
+/.flutter-plugins
+/.flutter-plugins-dependencies
+/.idea/
+/.pub/
+*.iml
+/pubspec.lock
+/example/.dart_tool/
+/example/.flutter-plugins
+/example/.flutter-plugins-dependencies
+/example/.idea/
+/example/android/.gradle/
+/example/android/gradlew
+/example/android/gradlew.bat
+/example/android/gradle/wrapper/gradle-wrapper.jar
+/example/android/local.properties
+/example/ios/Flutter/Generated.xcconfig
+/example/ios/Flutter/Flutter.podspec
+/example/ios/Flutter/ephemeral/
+/example/ios/Flutter/flutter_export_environment.sh
+/example/ios/Pods/
+/example/ios/Runner/GeneratedPluginRegistrant.*
+/example/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+/example/pubspec.lock

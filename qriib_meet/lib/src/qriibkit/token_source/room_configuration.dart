@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -36,7 +37,7 @@ class RoomAgentDispatch {
   Map<String, dynamic> toJson() => _$RoomAgentDispatchToJson(this);
 }
 
-/// Configuration for a LiveKit room.
+/// Configuration for a QriibKit room.
 ///
 /// This class contains various settings that control room behavior such as timeouts,
 /// participant limits, and agent dispatching.

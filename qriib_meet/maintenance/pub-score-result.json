@@ -1,0 +1,57 @@
+{
+  "assessed_on": "2026-11-08",
+  "package": "qriib_wesal",
+  "version": "1.0.0",
+  "branch": "qriib-wessal",
+  "tools": {
+    "pana": "0.23.19",
+    "flutter": "3.47.9",
+    "dart": "3.13.7"
+  },
+  "scores": {
+    "grantedPoints": 140,
+    "maxPoints": 160
+  },
+  "sections": [
+    {
+      "id": "convention",
+      "title": "Follow Dart file conventions",
+      "grantedPoints": 30,
+      "maxPoints": 30
+    },
+    {
+      "id": "documentation",
+      "title": "Provide documentation",
+      "grantedPoints": 20,
+      "maxPoints": 20
+    },
+    {
+      "id": "platform",
+      "title": "Platform support",
+      "grantedPoints": 10,
+      "maxPoints": 20
+    },
+    {
+      "id": "analysis",
+      "title": "Pass static analysis",
+      "grantedPoints": 50,
+      "maxPoints": 50
+    },
+    {
+      "id": "dependency",
+      "title": "Support up-to-date dependencies",
+      "grantedPoints": 30,
+      "maxPoints": 40
+    }
+  ],
+  "documentation": {
+    "documentedElements": 339,
+    "totalElements": 485,
+    "coveragePercent": 69.9,
+    "elapsedSeconds": 862.7,
+    "warnings": 0,
+    "errors": 0
+  },
+  "dartdocTimeoutSeconds": 900,
+  "published": false
+}

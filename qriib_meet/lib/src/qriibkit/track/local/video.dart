@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -22,8 +23,8 @@ import '../../exceptions.dart';
 import '../../extensions.dart';
 import '../../logger.dart';
 import '../../options.dart';
-import '../../proto/livekit_models.pb.dart' as lk_models;
-import '../../proto/livekit_rtc.pb.dart' as lk_rtc;
+import '../../proto/qriibkit_models.pb.dart' as qriibkitModels;
+import '../../proto/qriibkit_rtc.pb.dart' as qriibkitRtc;
 import '../../stats/stats.dart';
 import '../../support/platform.dart';
 import '../../types/other.dart';
@@ -66,7 +67,7 @@ class LocalVideoTrack extends LocalTrack with VideoTrack {
   Map<String, SimulcastTrackInfo> simulcastCodecs = {};
   Map<(String, int), rtc.RTCRtpEncoding> encodingBackups = {};
 
-  List<lk_rtc.SubscribedCodec> subscribedCodecs = [];
+  List<qriibkitRtc.SubscribedCodec> subscribedCodecs = [];
 
   @override
   Future<bool> monitorStats() async {
@@ -210,7 +211,7 @@ class LocalVideoTrack extends LocalTrack with VideoTrack {
   static Future<LocalVideoTrack> createScreenShareTrack([
     ScreenShareCaptureOptions? options,
   ]) async {
-    if (lkPlatformIsWebMobile()) {
+    if (qriibKitPlatformIsWebMobile()) {
       throw TrackCreateException(
         'Screen sharing is not supported on mobile devices',
       );
@@ -234,7 +235,7 @@ class LocalVideoTrack extends LocalTrack with VideoTrack {
   static Future<List<LocalTrack>> createScreenShareTracksWithAudio([
     ScreenShareCaptureOptions? options,
   ]) async {
-    if (lkPlatformIsWebMobile()) {
+    if (qriibKitPlatformIsWebMobile()) {
       throw TrackCreateException(
         'Screen sharing is not supported on mobile devices',
       );
@@ -319,7 +320,7 @@ extension LocalVideoTrackExt on LocalVideoTrack {
   }
 
   Future<List<String>> setPublishingCodecs(
-    List<lk_rtc.SubscribedCodec> codecs,
+    List<qriibkitRtc.SubscribedCodec> codecs,
     LocalTrack track,
   ) async {
     logger.fine('setPublishingCodecs $codecs');
@@ -363,7 +364,7 @@ extension LocalVideoTrackExt on LocalVideoTrack {
 
   Future<void> updatePublishingLayers(
     LocalTrack? track,
-    List<lk_rtc.SubscribedQuality> layers,
+    List<qriibkitRtc.SubscribedQuality> layers,
   ) async {
     logger.fine('Update publishing layers: $layers');
 
@@ -387,23 +388,23 @@ extension LocalVideoTrackExt on LocalVideoTrack {
     return setPublishingLayersForSender(track!.sender!, encodings, layers);
   }
 
-  lk_models.VideoQuality _videoQualityForRid(String rid) {
+  qriibkitModels.VideoQuality _videoQualityForRid(String rid) {
     switch (rid) {
       case 'f':
-        return lk_models.VideoQuality.HIGH;
+        return qriibkitModels.VideoQuality.HIGH;
       case 'h':
-        return lk_models.VideoQuality.MEDIUM;
+        return qriibkitModels.VideoQuality.MEDIUM;
       case 'q':
-        return lk_models.VideoQuality.LOW;
+        return qriibkitModels.VideoQuality.LOW;
       default:
-        return lk_models.VideoQuality.HIGH;
+        return qriibkitModels.VideoQuality.HIGH;
     }
   }
 
   Future<void> setPublishingLayersForSender(
     rtc.RTCRtpSender sender,
     List<rtc.RTCRtpEncoding> encodings,
-    List<lk_rtc.SubscribedQuality> layers,
+    List<qriibkitRtc.SubscribedQuality> layers,
   ) async {
     logger.fine('Update publishing layers: $layers');
 
@@ -414,7 +415,7 @@ extension LocalVideoTrackExt on LocalVideoTrack {
     /* disable closable spatial layer as it has video blur / frozen issue with current server / client
     1. chrome 113: when switching to up layer with scalability Mode change, it will generate a
           low resolution frame and recover very quickly, but noticable
-    2. livekit sfu: additional pli request cause video frozen for a few frames, also noticable */
+    2. qriibkit sfu: additional pli request cause video frozen for a few frames, also noticable */
 
     /* @ts-ignore */
     if (encodings[0].scalabilityMode != null) {
@@ -422,16 +423,16 @@ extension LocalVideoTrackExt on LocalVideoTrack {
       final encoding = encodings[0];
       /* @ts-ignore */
       // const mode = new ScalabilityMode(encoding.scalabilityMode);
-      var maxQuality = lk_models.VideoQuality.OFF;
+      var maxQuality = qriibkitModels.VideoQuality.OFF;
       for (var q in layers) {
         if (q.enabled &&
-            (maxQuality == lk_models.VideoQuality.OFF ||
+            (maxQuality == qriibkitModels.VideoQuality.OFF ||
                 q.quality.value > maxQuality.value)) {
           maxQuality = q.quality;
         }
       }
 
-      if (maxQuality == lk_models.VideoQuality.OFF) {
+      if (maxQuality == qriibkitModels.VideoQuality.OFF) {
         if (encoding.active) {
           encoding.active = false;
           hasChanged = true;
@@ -475,7 +476,7 @@ extension LocalVideoTrackExt on LocalVideoTrack {
 
           // FireFox does not support setting encoding.active to false, so we
           // have a workaround of lowering its bitrate and resolution to the min.
-          if (kIsWeb && lkBrowser() == BrowserType.firefox) {
+          if (kIsWeb && qriibKitBrowser() == BrowserType.firefox) {
             if (subscribedQuality.enabled) {
               final encodingBackup =
                   encodingBackups[(sender.senderId, idx)] ?? encoding;

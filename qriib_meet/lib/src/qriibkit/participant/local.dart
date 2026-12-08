@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -40,8 +41,8 @@ import '../internal/events.dart';
 import '../logger.dart';
 import '../managers/broadcast_manager.dart';
 import '../options.dart';
-import '../proto/livekit_models.pb.dart' as lk_models;
-import '../proto/livekit_rtc.pb.dart' as lk_rtc;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
+import '../proto/qriibkit_rtc.pb.dart' as qriibkitRtc;
 import '../publication/local.dart';
 import '../support/platform.dart';
 import '../track/local/audio.dart';
@@ -87,7 +88,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
   @internal
   static Future<LocalParticipant> createFromInfo({
     required Room room,
-    required lk_models.ParticipantInfo info,
+    required qriibkitModels.ParticipantInfo info,
   }) async {
     final participant = LocalParticipant._(
       room: room,
@@ -98,7 +99,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
 
     await participant.updateFromInfo(info);
 
-    if (lkPlatformIs(PlatformType.iOS)) {
+    if (qriibKitPlatformIs(PlatformType.iOS)) {
       BroadcastManager().addListener(participant._broadcastStateChanged);
     }
 
@@ -139,7 +140,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
       )
     ];
 
-    final req = lk_rtc.AddTrackRequest(
+    final req = qriibkitRtc.AddTrackRequest(
       cid: track.getCid(),
       name: publishOptions.name ?? AudioPublishOptions.defaultMicrophoneName,
       type: track.kind.toPBType(),
@@ -147,26 +148,26 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
       stream: buildStreamId(publishOptions, track.source),
       disableDtx: !publishOptions.dtx,
       disableRed: room.e2eeManager != null ? true : publishOptions.red ?? true,
-      encryption: room.roomOptions.lkEncryptionType,
+      encryption: room.roomOptions.qriibKitEncryptionType,
     );
 
     // Populate audio features (e.g., TF_NO_DTX, TF_PRECONNECT_BUFFER)
     req.audioFeatures.addAll([
-      if (!publishOptions.dtx) lk_models.AudioTrackFeature.TF_NO_DTX,
+      if (!publishOptions.dtx) qriibkitModels.AudioTrackFeature.TF_NO_DTX,
       if (publishOptions.preConnect)
-        lk_models.AudioTrackFeature.TF_PRECONNECT_BUFFER,
+        qriibkitModels.AudioTrackFeature.TF_PRECONNECT_BUFFER,
     ]);
 
-    Future<lk_models.TrackInfo> negotiate() async {
+    Future<qriibkitModels.TrackInfo> negotiate() async {
       track.transceiver = await room.engine
           .createTransceiverRTCRtpSender(track, publishOptions!, encodings);
       await room.engine.negotiate();
-      return lk_models.TrackInfo();
+      return qriibkitModels.TrackInfo();
     }
 
-    late lk_models.TrackInfo trackInfo;
+    late qriibkitModels.TrackInfo trackInfo;
     if (room.engine.enabledPublishCodecs?.isNotEmpty ?? false) {
-      final rets = await Future.wait<lk_models.TrackInfo>(
+      final rets = await Future.wait<qriibkitModels.TrackInfo>(
           [room.engine.addTrack(req), negotiate()]);
       trackInfo = rets[0];
     } else {
@@ -284,7 +285,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
     // use finalraints passed to getUserMedia by default
     VideoDimensions dimensions = track.currentOptions.params.dimensions;
 
-    if (kIsWeb || lkPlatformIsMobile()) {
+    if (kIsWeb || qriibKitPlatformIsMobile()) {
       // getSettings() is only implemented for Web & Mobile
       try {
         // try to use getSettings for more accurate resolution
@@ -312,8 +313,8 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
 
     logger.fine('Using encodings: ${encodings?.map((e) => e.toMap())}');
 
-    final simulcastCodecs = <lk_rtc.SimulcastCodec>[
-      lk_rtc.SimulcastCodec(
+    final simulcastCodecs = <qriibkitRtc.SimulcastCodec>[
+      qriibkitRtc.SimulcastCodec(
         codec: publishOptions.videoCodec,
         cid: track.getCid(),
       ),
@@ -321,7 +322,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
 
     if (publishOptions.backupVideoCodec.enabled &&
         publishOptions.backupVideoCodec.codec != publishOptions.videoCodec) {
-      simulcastCodecs.add(lk_rtc.SimulcastCodec(
+      simulcastCodecs.add(qriibkitRtc.SimulcastCodec(
         codec: publishOptions.backupVideoCodec.codec.toLowerCase(),
         cid: '',
       ));
@@ -340,47 +341,51 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
 
     logger.fine('Video layers: ${layers.map((e) => e)}');
 
-    Future<lk_models.TrackInfo> negotiate() async {
+    Future<qriibkitModels.TrackInfo> negotiate() async {
+      // Options can change between codec retries. Keep this negotiation's
+      // non-null snapshot stable across asynchronous operations.
+      final negotiationOptions = publishOptions!;
       track.transceiver = await room.engine
-          .createTransceiverRTCRtpSender(track, publishOptions!, encodings);
+          .createTransceiverRTCRtpSender(track, negotiationOptions, encodings);
 
-      if (lkBrowser() != BrowserType.firefox) {
+      if (qriibKitBrowser() != BrowserType.firefox) {
         await room.engine.setPreferredCodec(
           track.transceiver!,
           'video',
-          publishOptions.videoCodec,
+          negotiationOptions.videoCodec,
         );
-        track.codec = publishOptions.videoCodec;
+        track.codec = negotiationOptions.videoCodec;
       }
 
       if ([TrackSource.camera, TrackSource.screenShareVideo]
           .contains(track.source)) {
-        final degradationPreference = publishOptions.degradationPreference ??
-            getDefaultDegradationPreference(
-              track,
-            );
+        final degradationPreference =
+            negotiationOptions.degradationPreference ??
+                getDefaultDegradationPreference(
+                  track,
+                );
         await track.setDegradationPreference(degradationPreference);
       }
 
       if (kIsWeb &&
-          lkBrowser() == BrowserType.firefox &&
+          qriibKitBrowser() == BrowserType.firefox &&
           track.kind == TrackType.AUDIO) {
         //TOOD:
-      } else if (isSVCCodec(publishOptions.videoCodec) &&
+      } else if (isSVCCodec(negotiationOptions.videoCodec) &&
           encodings?.first.maxBitrate != null) {
         room.engine.publisher?.setTrackBitrateInfo(TrackBitrateInfo(
             cid: track.getCid(),
             transceiver: track.transceiver,
-            codec: publishOptions.videoCodec,
+            codec: negotiationOptions.videoCodec,
             maxbr: encodings![0].maxBitrate! ~/ 1000));
       }
 
       await room.engine.negotiate();
 
-      return lk_models.TrackInfo();
+      return qriibkitModels.TrackInfo();
     }
 
-    final req = lk_rtc.AddTrackRequest(
+    final req = qriibkitRtc.AddTrackRequest(
       cid: track.getCid(),
       name: publishOptions.name ??
           (track.source == TrackSource.screenShareVideo
@@ -388,7 +393,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
               : VideoPublishOptions.defaultCameraName),
       type: track.kind.toPBType(),
       source: track.source.toPBType(),
-      encryption: room.roomOptions.lkEncryptionType,
+      encryption: room.roomOptions.qriibKitEncryptionType,
       simulcastCodecs: simulcastCodecs,
       muted: false,
       stream: buildStreamId(publishOptions, track.source),
@@ -405,9 +410,9 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
         ..clear()
         ..addAll(layers);
     }
-    late lk_models.TrackInfo trackInfo;
+    late qriibkitModels.TrackInfo trackInfo;
     if (room.engine.enabledPublishCodecs?.isNotEmpty ?? false) {
-      final rets = await Future.wait<lk_models.TrackInfo>(
+      final rets = await Future.wait<qriibkitModels.TrackInfo>(
           [room.engine.addTrack(req), negotiate()]);
       trackInfo = rets[0];
     } else {
@@ -450,7 +455,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
         init: transceiverInit,
       );
 
-      if (lkBrowser() != BrowserType.firefox) {
+      if (qriibKitBrowser() != BrowserType.firefox) {
         await room.engine.setPreferredCodec(
           track.transceiver!,
           'video',
@@ -469,7 +474,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
       }
 
       if (kIsWeb &&
-          lkBrowser() == BrowserType.firefox &&
+          qriibKitBrowser() == BrowserType.firefox &&
           track.kind == TrackType.AUDIO) {
         //TOOD:
       } else if (isSVCCodec(publishOptions.videoCodec) &&
@@ -618,11 +623,11 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
     String? topic,
   }) async {
     final publishReliably = reliable == true;
-    final packet = lk_models.DataPacket(
+    final packet = qriibkitModels.DataPacket(
       kind: publishReliably
-          ? lk_models.DataPacket_Kind.RELIABLE
-          : lk_models.DataPacket_Kind.LOSSY,
-      user: lk_models.UserPacket(
+          ? qriibkitModels.DataPacket_Kind.RELIABLE
+          : qriibkitModels.DataPacket_Kind.LOSSY,
+      user: qriibkitModels.UserPacket(
         payload: data,
         participantIdentity: identity,
         destinationIdentities: destinationIdentities,
@@ -640,7 +645,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
   /// @param metadata
   void setMetadata(String metadata) {
     room.engine.signalClient
-        .sendUpdateLocalMetadata(lk_rtc.UpdateParticipantMetadata(
+        .sendUpdateLocalMetadata(qriibkitRtc.UpdateParticipantMetadata(
       name: name,
       metadata: metadata,
     ));
@@ -650,7 +655,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
   /// @attributes key-value pairs to set
   void setAttributes(Map<String, String> attributes) {
     room.engine.signalClient
-        .sendUpdateLocalMetadata(lk_rtc.UpdateParticipantMetadata(
+        .sendUpdateLocalMetadata(qriibkitRtc.UpdateParticipantMetadata(
       attributes: attributes.entries,
     ));
   }
@@ -661,7 +666,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
   void setName(String name) {
     super.updateName(name);
     room.engine.signalClient
-        .sendUpdateLocalMetadata(lk_rtc.UpdateParticipantMetadata(
+        .sendUpdateLocalMetadata(qriibkitRtc.UpdateParticipantMetadata(
       name: name,
       metadata: metadata,
     ));
@@ -745,7 +750,8 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
       ScreenShareCaptureOptions? screenShareCaptureOptions}) async {
     logger.fine('setSourceEnabled(source: $source, enabled: $enabled)');
 
-    if (TrackSource.screenShareVideo == source && lkPlatformIsWebMobile()) {
+    if (TrackSource.screenShareVideo == source &&
+        qriibKitPlatformIsWebMobile()) {
       throw TrackCreateException(
           'Screen sharing is not supported on mobile devices');
     }
@@ -789,7 +795,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
         ScreenShareCaptureOptions captureOptions = screenShareCaptureOptions ??
             room.roomOptions.defaultScreenShareCaptureOptions;
 
-        if (lkPlatformIs(PlatformType.iOS) &&
+        if (qriibKitPlatformIs(PlatformType.iOS) &&
             !BroadcastManager().isBroadcasting) {
           // Wait until broadcasting to publish track
           await BroadcastManager().requestActivation();
@@ -864,7 +870,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
   }
 
   @internal
-  Iterable<lk_rtc.TrackPublishedResponse> publishedTracksInfo() =>
+  Iterable<qriibkitRtc.TrackPublishedResponse> publishedTracksInfo() =>
       trackPublications.values.map((e) => e.toPBTrackPublishedResponse());
 
   @internal
@@ -933,7 +939,7 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
 
     final cid = simulcastTrack.sender!.senderId;
 
-    final req = lk_rtc.AddTrackRequest(
+    final req = qriibkitRtc.AddTrackRequest(
       cid: cid,
       name: options.name ??
           (track.source == TrackSource.screenShareVideo
@@ -943,8 +949,8 @@ class LocalParticipant extends Participant<LocalTrackPublication> {
       source: track.source.toPBType(),
       layers: layers,
       sid: publication.sid,
-      simulcastCodecs: <lk_rtc.SimulcastCodec>[
-        lk_rtc.SimulcastCodec(
+      simulcastCodecs: <qriibkitRtc.SimulcastCodec>[
+        qriibkitRtc.SimulcastCodec(
           codec: backupCodec.toLowerCase(),
           cid: cid,
         ),
@@ -985,9 +991,9 @@ extension RPCMethods on LocalParticipant {
       throw RpcError.builtIn(RpcError.unsupportedServer);
     }
 
-    final packet = lk_models.DataPacket(
-      kind: lk_models.DataPacket_Kind.RELIABLE,
-      rpcRequest: lk_models.RpcRequest(
+    final packet = qriibkitModels.DataPacket(
+      kind: qriibkitModels.DataPacket_Kind.RELIABLE,
+      rpcRequest: qriibkitModels.RpcRequest(
         id: requestId,
         method: method,
         payload: payload,
@@ -1006,11 +1012,11 @@ extension RPCMethods on LocalParticipant {
     required String destinationIdentity,
     required String requestId,
     String? payload,
-    lk_models.RpcError? error,
+    qriibkitModels.RpcError? error,
   }) async {
-    final packet = lk_models.DataPacket(
-      kind: lk_models.DataPacket_Kind.RELIABLE,
-      rpcResponse: lk_models.RpcResponse(
+    final packet = qriibkitModels.DataPacket(
+      kind: qriibkitModels.DataPacket_Kind.RELIABLE,
+      rpcResponse: qriibkitModels.RpcResponse(
         requestId: requestId,
         payload: error == null ? payload : null,
         error: error,
@@ -1027,9 +1033,9 @@ extension RPCMethods on LocalParticipant {
     required String destinationIdentity,
     required String requestId,
   }) async {
-    final packet = lk_models.DataPacket(
-      kind: lk_models.DataPacket_Kind.RELIABLE,
-      rpcAck: lk_models.RpcAck(
+    final packet = qriibkitModels.DataPacket(
+      kind: qriibkitModels.DataPacket_Kind.RELIABLE,
+      rpcAck: qriibkitModels.RpcAck(
         requestId: requestId,
       ),
       destinationIdentities: [destinationIdentity],
@@ -1272,14 +1278,14 @@ extension DataStreamParticipantMethods on LocalParticipant {
       sendingParticipantIdentity: identity,
     );
 
-    final header = lk_models.DataStream_Header(
+    final header = qriibkitModels.DataStream_Header(
       streamId: streamId,
       mimeType: info.mimeType,
       topic: info.topic,
       timestamp: Int64(timestamp),
       totalLength: Int64(options?.totalSize ?? 0),
       attributes: options?.attributes.entries,
-      textHeader: lk_models.DataStream_TextHeader(
+      textHeader: qriibkitModels.DataStream_TextHeader(
         version: options?.version,
         attachedStreamIds: options?.attachedStreamIds,
         replyToStreamId: options?.replyToStreamId,
@@ -1289,8 +1295,8 @@ extension DataStreamParticipantMethods on LocalParticipant {
     );
 
     final destinationIdentities = options?.destinationIdentities;
-    final packet = lk_models.DataPacket(
-      kind: lk_models.DataPacket_Kind.RELIABLE,
+    final packet = qriibkitModels.DataPacket(
+      kind: qriibkitModels.DataPacket_Kind.RELIABLE,
       destinationIdentities: destinationIdentities,
       streamHeader: header,
     );
@@ -1369,22 +1375,22 @@ extension DataStreamParticipantMethods on LocalParticipant {
       sendingParticipantIdentity: identity,
     );
 
-    final header = lk_models.DataStream_Header(
+    final header = qriibkitModels.DataStream_Header(
       totalLength: Int64(info.size),
       mimeType: info.mimeType,
       streamId: streamId,
       topic: options?.topic,
       encryptionType: options?.encryptionType,
       timestamp: Int64(timestamp),
-      byteHeader: lk_models.DataStream_ByteHeader(
+      byteHeader: qriibkitModels.DataStream_ByteHeader(
         name: info.name,
       ),
       attributes: options?.attributes.entries,
     );
 
     final destinationIdentities = options?.destinationIdentities;
-    final packet = lk_models.DataPacket(
-      kind: lk_models.DataPacket_Kind.RELIABLE,
+    final packet = qriibkitModels.DataPacket(
+      kind: qriibkitModels.DataPacket_Kind.RELIABLE,
       destinationIdentities: destinationIdentities,
       streamHeader: header,
     );

@@ -12,6 +12,7 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ * Modified by Qriib.
  */
 
 import AVFoundation
@@ -35,9 +36,9 @@ public class AudioRenderer: NSObject {
     private var converter: AudioConverter?
 
     // Weak ref
-    private weak var _track: AudioTrack?
+    private weak var _track: QriibAudioTrack?
 
-    public init(track: AudioTrack,
+    public init(track: QriibAudioTrack,
                 binaryMessenger: FlutterBinaryMessenger,
                 rendererId: String,
                 format: AVAudioFormat)

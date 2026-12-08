@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -27,7 +28,22 @@ enum LoggerLevel {
   kOFF,
 }
 
-final logger = Logger('livekit');
+final logger = Logger('QriibKit');
+
+/// Returns only a URI origin for diagnostics, omitting credentials, paths,
+/// query parameters, and fragments that may contain connection tokens.
+String qriibKitUriOriginForLog(Object? value) {
+  final uri = value is Uri ? value : Uri.tryParse(value?.toString() ?? '');
+  if (uri == null || uri.scheme.isEmpty || uri.host.isEmpty) {
+    return '<redacted-uri>';
+  }
+
+  return Uri(
+    scheme: uri.scheme,
+    host: uri.host,
+    port: uri.hasPort ? uri.port : null,
+  ).toString();
+}
 
 /// disable logging
 void disableLogging() {

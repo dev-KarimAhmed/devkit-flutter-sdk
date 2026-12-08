@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -25,7 +26,7 @@ export 'events.dart';
 export 'exceptions.dart';
 export 'extensions.dart' show WidgetsBindingCompatible;
 export 'hardware/hardware.dart';
-export 'livekit.dart';
+export 'qriibkit.dart';
 export 'logger.dart';
 export 'managers/event.dart';
 export 'options.dart';

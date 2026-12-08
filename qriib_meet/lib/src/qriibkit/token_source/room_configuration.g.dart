@@ -1,3 +1,4 @@
+// Modified by Qriib.
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'room_configuration.dart';

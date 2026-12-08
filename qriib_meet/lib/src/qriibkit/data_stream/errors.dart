@@ -1,3 +1,4 @@
+// Modified by Qriib.
 enum DataStreamErrorReason {
   // Unable to open a stream with the same ID more than once.
   AlreadyOpened,

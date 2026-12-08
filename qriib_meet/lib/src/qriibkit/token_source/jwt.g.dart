@@ -1,3 +1,4 @@
+// Modified by Qriib.
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'jwt.dart';
@@ -6,8 +7,8 @@ part of 'jwt.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-LiveKitVideoGrant _$LiveKitVideoGrantFromJson(Map<String, dynamic> json) =>
-    LiveKitVideoGrant(
+QriibKitVideoGrant _$QriibKitVideoGrantFromJson(Map<String, dynamic> json) =>
+    QriibKitVideoGrant(
       room: json['room'] as String?,
       roomCreate: json['room_create'] as bool?,
       roomJoin: json['room_join'] as bool?,
@@ -24,7 +25,7 @@ LiveKitVideoGrant _$LiveKitVideoGrantFromJson(Map<String, dynamic> json) =>
       recorder: json['recorder'] as bool?,
     );
 
-Map<String, dynamic> _$LiveKitVideoGrantToJson(LiveKitVideoGrant instance) =>
+Map<String, dynamic> _$QriibKitVideoGrantToJson(QriibKitVideoGrant instance) =>
     <String, dynamic>{
       if (instance.room case final value?) 'room': value,
       if (instance.roomCreate case final value?) 'room_create': value,

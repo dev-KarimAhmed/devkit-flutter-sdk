@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,13 +13,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 
 import '../logger.dart';
 
+// Wire-compatible E2EE constants. Changing these values would break key
+// derivation compatibility with existing media sessions.
 const defaultRatchetSalt = 'LKFrameEncryptionKey';
 const defaultMagicBytes = 'LK-ROCKS';
 const defaultRatchetWindowSize = 16;
@@ -151,7 +153,9 @@ class BaseKeyProvider implements KeyProvider {
       _keys[keyInfo.participantId] = {};
     }
     logger.info(
-        '_setKey for ${keyInfo.participantId}, idx: ${keyInfo.keyIndex}, key: ${base64Encode(keyInfo.key)}');
+      'E2EE key set (type: participant, index: ${keyInfo.keyIndex}, '
+      'length: ${keyInfo.key.length})',
+    );
     _keys[keyInfo.participantId]![keyInfo.keyIndex] = keyInfo.key;
     _latestSetIndex[keyInfo.participantId] = keyInfo.keyIndex;
     await _keyProvider.setKey(

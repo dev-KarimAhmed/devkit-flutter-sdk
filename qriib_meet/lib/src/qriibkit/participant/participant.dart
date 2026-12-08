@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,7 +22,7 @@ import '../events.dart';
 import '../extensions.dart';
 import '../logger.dart';
 import '../managers/event.dart';
-import '../proto/livekit_models.pb.dart' as lk_models;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
 import '../publication/track_publication.dart';
 import '../support/disposable.dart';
 import '../types/other.dart';
@@ -61,7 +62,7 @@ abstract class Participant<T extends TrackPublication>
   String get name => _name;
   String _name;
 
-  /// Client-assigned metadata, opaque to livekit.
+  /// Client-assigned metadata, opaque to qriibkit.
   String? metadata;
 
   /// kind of [Participant]
@@ -71,7 +72,7 @@ abstract class Participant<T extends TrackPublication>
   /// When the participant had last spoken.
   DateTime? lastSpokeAt;
 
-  lk_models.ParticipantInfo? _participantInfo;
+  qriibkitModels.ParticipantInfo? _participantInfo;
   bool _isSpeaking = false;
 
   /// Connection quality between the [Participant] and the server.
@@ -215,7 +216,7 @@ abstract class Participant<T extends TrackPublication>
   }
 
   @internal
-  Future<bool> updateFromInfo(lk_models.ParticipantInfo info) async {
+  Future<bool> updateFromInfo(qriibkitModels.ParticipantInfo info) async {
     logger.fine('${runtimeType}.updateFromInfo(info: $info)');
     if (_participantInfo != null &&
         _participantInfo!.sid == info.sid &&
@@ -226,7 +227,7 @@ abstract class Participant<T extends TrackPublication>
 
     identity = info.identity;
     sid = info.sid;
-    _kind = info.kind.toLKType();
+    _kind = info.kind.toQriibKitType();
 
     updateName(info.name);
     if (info.metadata.isNotEmpty) {
@@ -235,8 +236,8 @@ abstract class Participant<T extends TrackPublication>
 
     _setAttributes(info.attributes);
     _participantInfo = info;
-    setPermissions(info.permission.toLKType());
-    _setParticipantState(info.state.toLKType());
+    setPermissions(info.permission.toQriibKitType());
+    _setParticipantState(info.state.toQriibKitType());
 
     return true;
   }

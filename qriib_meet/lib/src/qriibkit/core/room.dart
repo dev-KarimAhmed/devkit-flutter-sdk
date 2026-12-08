@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -37,8 +38,8 @@ import '../participant/local.dart';
 import '../participant/participant.dart';
 import '../participant/remote.dart';
 import '../preconnect/pre_connect_audio_buffer.dart';
-import '../proto/livekit_models.pb.dart' as lk_models;
-import '../proto/livekit_rtc.pb.dart' as lk_rtc;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
+import '../proto/qriibkit_rtc.pb.dart' as qriibkitRtc;
 import '../support/disposable.dart';
 import '../support/platform.dart';
 import '../support/region_url_provider.dart';
@@ -57,7 +58,7 @@ import '../utils.dart' show unpackStreamId;
 import 'engine.dart';
 import 'pending_track_queue.dart';
 
-/// Room is the primary construct for LiveKit conferences. It contains a
+/// Room is the primary construct for QriibKit conferences. It contains a
 /// group of [Participant]s, each publishing and subscribing to [Track]s.
 /// Notifies changes to its state via two ways, by assigning a delegate, or using
 /// it as a provider.
@@ -106,7 +107,7 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
   bool _isRecording = false;
   bool _audioEnabled = true;
 
-  lk_models.Room? _roomInfo;
+  qriibkitModels.Room? _roomInfo;
 
   /// a list of participants that are actively speaking, including local participant.
   UnmodifiableListView<Participant> get activeSpeakers =>
@@ -128,10 +129,10 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
   // RPC Handlers
   final Map<String, RpcRequestHandler> _rpcHandlers = {};
 
-  final Map<String, DataStreamController<lk_models.DataStream_Chunk>>
+  final Map<String, DataStreamController<qriibkitModels.DataStream_Chunk>>
       _byteStreamControllers = {};
 
-  final Map<String, DataStreamController<lk_models.DataStream_Chunk>>
+  final Map<String, DataStreamController<qriibkitModels.DataStream_Chunk>>
       _textStreamControllers = {};
 
   final Map<String, ByteStreamHandler> _byteStreamHandlers = {};
@@ -213,14 +214,16 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
   /// - perform DNS resolution and pre-warm the DNS cache
   /// - establish TLS connection and cache TLS keys
   ///
-  /// With LiveKit Cloud, it will also determine the best edge data center for
+  /// With QriibKit Cloud, it will also determine the best edge data center for
   /// the current client to connect to if a token is provided.
 
   Future<void> prepareConnection(String url, String? token) async {
     if (engine.connectionState != ConnectionState.disconnected) {
       return;
     }
-    logger.info('prepareConnection to $url');
+    logger.info(
+      'prepareConnection to ${qriibKitUriOriginForLog(url)}',
+    );
     try {
       if (isCloudUrl(Uri.parse(url)) && token != null) {
         _regionUrlProvider = RegionUrlProvider(token: token, url: url);
@@ -231,7 +234,9 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
             connectionState == ConnectionState.disconnected) {
           _regionUrl = regionUrl;
           await http.head(Uri.parse(toHttpUrl(regionUrl)));
-          logger.fine('prepared connection to ${regionUrl}');
+          logger.fine(
+            'prepared connection to ${qriibKitUriOriginForLog(regionUrl)}',
+          );
         }
       } else {
         await http.head(Uri.parse(toHttpUrl(url)));
@@ -255,8 +260,8 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
     // ignore: deprecated_member_use_from_same_package
     if ((roomOptions.encryption != null || roomOptions.e2eeOptions != null) &&
         engine.e2eeManager == null) {
-      if (!lkPlatformSupportsE2EE()) {
-        throw LiveKitE2EEException('E2EE is not supported on this platform');
+      if (!qriibKitPlatformSupportsE2EE()) {
+        throw QriibKitE2EEException('E2EE is not supported on this platform');
       }
       // ignore: deprecated_member_use_from_same_package
       final e2eeOptions = roomOptions.encryption ?? roomOptions.e2eeOptions;
@@ -311,7 +316,9 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
         regionUrlProvider: _regionUrlProvider,
       );
     } catch (e) {
-      logger.warning('could not connect to $url $e');
+      logger.warning(
+        'could not connect to ${qriibKitUriOriginForLog(url)}',
+      );
       if (_regionUrlProvider != null && e is WebSocketException ||
           (e is ConnectException &&
               e.reason != ConnectionErrorReason.NotAllowed)) {
@@ -325,7 +332,9 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
         }
         if (nextUrl != null) {
           logger.fine(
-              'Initial connection failed with ConnectionError: $e. Retrying with another region: ${nextUrl}');
+            'Initial connection failed. Retrying with another region: '
+            '${qriibKitUriOriginForLog(nextUrl)}',
+          );
           await engine.connect(
             nextUrl,
             token,
@@ -698,7 +707,7 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
     if (_e2eeManager != null) {
       await _e2eeManager!.setEnabled(enabled);
     } else {
-      throw LiveKitE2EEException('_e2eeManager not setup!');
+      throw QriibKitE2EEException('_e2eeManager not setup!');
     }
   }
 
@@ -719,7 +728,7 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
   }
 
   Future<ParticipantCreationResult> _getOrCreateRemoteParticipant(
-      lk_models.ParticipantInfo info) async {
+      qriibkitModels.ParticipantInfo info) async {
     if (!info.hasIdentity() || !info.hasSid()) {
       throw Exception('ParticipantInfo must have identity and sid');
     }
@@ -745,7 +754,7 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
   }
 
   Future<void> _onParticipantUpdateEvent(
-      List<lk_models.ParticipantInfo> updates) async {
+      List<qriibkitModels.ParticipantInfo> updates) async {
     // trigger change notifier only if list of participants membership is changed
     var hasChanged = false;
     for (final info in updates) {
@@ -764,7 +773,7 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
 
       final isNew = !_remoteParticipants.containsKey(info.identity);
 
-      if (info.state == lk_models.ParticipantInfo_State.DISCONNECTED) {
+      if (info.state == qriibkitModels.ParticipantInfo_State.DISCONNECTED) {
         hasChanged = await _handleParticipantDisconnect(info.identity);
         continue;
       }
@@ -802,7 +811,8 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
     }
   }
 
-  void _onSignalSpeakersChangedEvent(List<lk_models.SpeakerInfo> speakers) {
+  void _onSignalSpeakersChangedEvent(
+      List<qriibkitModels.SpeakerInfo> speakers) {
     final lastSpeakers = {
       for (final p in _activeSpeakers) p.sid: p,
     };
@@ -859,7 +869,7 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
   // from data channel
   // updates are sent only when there's a change to speaker ordering
   void _onEngineActiveSpeakersUpdateEvent(
-      List<lk_models.SpeakerInfo> speakers) {
+      List<qriibkitModels.SpeakerInfo> speakers) {
     final List<Participant> activeSpeakers = [];
 
     // localParticipant & remote participants
@@ -891,7 +901,7 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
   }
 
   void _onSignalConnectionQualityUpdateEvent(
-      List<lk_rtc.ConnectionQualityInfo> updates) {
+      List<qriibkitRtc.ConnectionQualityInfo> updates) {
     for (final entry in updates) {
       Participant? participant;
       if (entry.participantSid == localParticipant?.sid) {
@@ -902,13 +912,13 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
 
       if (participant != null) {
         // update the connection quality if the participant is found
-        participant.updateConnectionQuality(entry.quality.toLKType());
+        participant.updateConnectionQuality(entry.quality.toQriibKitType());
       }
     }
   }
 
   void _onSignalStreamStateUpdateEvent(
-      List<lk_rtc.StreamStateInfo> updates) async {
+      List<qriibkitRtc.StreamStateInfo> updates) async {
     for (final update in updates) {
       final identity = _sidToIdentity[update.participantSid];
       if (identity == null) {
@@ -923,11 +933,11 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
       final trackPublication = participant.trackPublications[update.trackSid];
       if (trackPublication == null) continue;
       // update the stream state
-      await trackPublication.updateStreamState(update.state.toLKType());
+      await trackPublication.updateStreamState(update.state.toQriibKitType());
       emitWhenConnected(TrackStreamStateUpdatedEvent(
         participant: participant,
         publication: trackPublication,
-        streamState: update.state.toLKType(),
+        streamState: update.state.toQriibKitType(),
       ));
     }
   }
@@ -1020,7 +1030,7 @@ class Room extends DisposableChangeNotifier with EventsEmittable<RoomEvent> {
     }
 
     engine.sendSyncState(
-      subscription: lk_rtc.UpdateSubscription(
+      subscription: qriibkitRtc.UpdateSubscription(
         participantTracks: [],
         trackSids: trackSids,
         subscribe: !autoSubscribe,
@@ -1159,7 +1169,7 @@ extension RoomHardwareManagementMethods on Room {
 
   /// Set audio output device.
   Future<void> setAudioOutputDevice(MediaDevice device) async {
-    if (lkPlatformIs(PlatformType.web)) {
+    if (qriibKitPlatformIs(PlatformType.web)) {
       remoteParticipants.forEach((_, participant) {
         for (var audioTrack in participant.audioTrackPublications) {
           audioTrack.track?.setSinkId(device.deviceId);
@@ -1178,7 +1188,7 @@ extension RoomHardwareManagementMethods on Room {
 
   /// Set audio input device.
   Future<void> setAudioInputDevice(MediaDevice device) async {
-    if (lkPlatformIs(PlatformType.web) && localParticipant != null) {
+    if (qriibKitPlatformIs(PlatformType.web) && localParticipant != null) {
       for (var audioTrack in localParticipant!.audioTrackPublications) {
         await audioTrack.track?.setDeviceId(device.deviceId);
       }
@@ -1227,7 +1237,7 @@ extension RoomHardwareManagementMethods on Room {
   /// or bluetooth is connected, only supported on iOS for now
   Future<void> setSpeakerOn(bool speakerOn,
       {bool forceSpeakerOutput = false}) async {
-    if (lkPlatformIsMobile()) {
+    if (qriibKitPlatformIsMobile()) {
       await Hardware.instance
           .setSpeakerphoneOn(speakerOn, forceSpeakerOutput: forceSpeakerOutput);
       engine.roomOptions = engine.roomOptions.copyWith(
@@ -1243,7 +1253,7 @@ extension RoomHardwareManagementMethods on Room {
   @internal
   Future<void> applyAudioSpeakerSettings() async {
     if (roomOptions.defaultAudioOutputOptions.speakerOn != null) {
-      if (lkPlatformIsMobile()) {
+      if (qriibKitPlatformIsMobile()) {
         await Hardware.instance.setSpeakerphoneOn(
             roomOptions.defaultAudioOutputOptions.speakerOn!);
       }
@@ -1381,7 +1391,7 @@ extension DataStreamRoomMethods on Room {
     _byteStreamHandlers.remove(topic);
   }
 
-  Future<void> handleStreamHeader(lk_models.DataStream_Header streamHeader,
+  Future<void> handleStreamHeader(qriibkitModels.DataStream_Header streamHeader,
       String participantIdentity, EncryptionType encryptionType) async {
     if (streamHeader.hasByteHeader()) {
       final streamHandlerCallback = _byteStreamHandlers[streamHeader.topic];
@@ -1406,9 +1416,10 @@ extension DataStreamRoomMethods on Room {
         sendingParticipantIdentity: participantIdentity,
       );
 
-      final streamController = DataStreamController<lk_models.DataStream_Chunk>(
+      final streamController =
+          DataStreamController<qriibkitModels.DataStream_Chunk>(
         info: info,
-        streamController: StreamController<lk_models.DataStream_Chunk>(),
+        streamController: StreamController<qriibkitModels.DataStream_Chunk>(),
         startTime: DateTime.timestamp().millisecondsSinceEpoch,
       );
 
@@ -1463,9 +1474,10 @@ extension DataStreamRoomMethods on Room {
         sendingParticipantIdentity: participantIdentity,
       );
 
-      final streamController = DataStreamController<lk_models.DataStream_Chunk>(
+      final streamController =
+          DataStreamController<qriibkitModels.DataStream_Chunk>(
         info: info,
-        streamController: StreamController<lk_models.DataStream_Chunk>(),
+        streamController: StreamController<qriibkitModels.DataStream_Chunk>(),
         startTime: DateTime.timestamp().millisecondsSinceEpoch,
       );
 
@@ -1488,7 +1500,7 @@ extension DataStreamRoomMethods on Room {
   }
 
   void handleStreamChunk(
-      lk_models.DataStream_Chunk chunk, EncryptionType encryptionType) {
+      qriibkitModels.DataStream_Chunk chunk, EncryptionType encryptionType) {
     final fileBuffer = _byteStreamControllers[chunk.streamId];
 
     if (fileBuffer != null) {
@@ -1529,7 +1541,7 @@ extension DataStreamRoomMethods on Room {
     }
   }
 
-  Future<void> handleStreamTrailer(lk_models.DataStream_Trailer trailer,
+  Future<void> handleStreamTrailer(qriibkitModels.DataStream_Trailer trailer,
       EncryptionType encryptionType) async {
     final textBuffer = _textStreamControllers[trailer.streamId];
     if (textBuffer != null) {

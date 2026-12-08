@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -15,35 +16,37 @@
 import 'platform/io.dart' if (dart.library.js_interop) 'platform/web.dart';
 
 // Returns the current platform which works for both web and devices.
-PlatformType lkPlatform() => lkPlatformImplementation();
+PlatformType qriibKitPlatform() => qriibKitPlatformImplementation();
 
-bool lkPlatformIs(PlatformType type) => lkPlatform() == type;
+bool qriibKitPlatformIs(PlatformType type) => qriibKitPlatform() == type;
 
-bool lkPlatformIsMobile() =>
-    [PlatformType.iOS, PlatformType.android].contains(lkPlatform());
+bool qriibKitPlatformIsMobile() =>
+    [PlatformType.iOS, PlatformType.android].contains(qriibKitPlatform());
 
-bool lkPlatformIsWebMobile() => lkPlatformIsWebMobileImplementation();
+bool qriibKitPlatformIsWebMobile() =>
+    qriibKitPlatformIsWebMobileImplementation();
 
-bool lkPlatformIsDesktop() => [
+bool qriibKitPlatformIsDesktop() => [
       PlatformType.macOS,
       PlatformType.windows,
       PlatformType.linux,
-    ].contains(lkPlatform());
+    ].contains(qriibKitPlatform());
 
-bool lkPlatformSupportsE2EE() => lkE2EESupportedImplementation();
+bool qriibKitPlatformSupportsE2EE() => qriibKitE2EESupportedImplementation();
 
-bool lkPlatformIsTest() => lkPlatformIsTestImplementation();
+bool qriibKitPlatformIsTest() => qriibKitPlatformIsTestImplementation();
 
-BrowserType lkBrowser() => lkBrowserImplementation();
+BrowserType qriibKitBrowser() => qriibKitBrowserImplementation();
 
-BrowserVersion lkBrowserVersion() => lkBrowserVersionImplementation();
+BrowserVersion qriibKitBrowserVersion() =>
+    qriibKitBrowserVersionImplementation();
 
 /// skips stop/replaceTrack for the following platforms and only toggles
 /// track.enabled.
 bool skipStopForTrackMute() =>
-    {PlatformType.windows}.contains(lkPlatform()) ||
-    (lkPlatformIs(PlatformType.web) &&
-        [BrowserType.firefox].contains(lkBrowser()));
+    {PlatformType.windows}.contains(qriibKitPlatform()) ||
+    (qriibKitPlatformIs(PlatformType.web) &&
+        [BrowserType.firefox].contains(qriibKitBrowser()));
 
 enum PlatformType { web, windows, linux, macOS, android, fuchsia, iOS }
 
@@ -71,8 +74,9 @@ class BrowserVersion {
 }
 
 bool isChrome129OrLater() {
-  if (lkPlatformIs(PlatformType.web) && BrowserType.chrome == lkBrowser()) {
-    final version = lkBrowserVersion();
+  if (qriibKitPlatformIs(PlatformType.web) &&
+      BrowserType.chrome == qriibKitBrowser()) {
+    final version = qriibKitBrowserVersion();
     return version.major > 129 || (version.major == 129 && version.minor >= 0);
   }
   return false;

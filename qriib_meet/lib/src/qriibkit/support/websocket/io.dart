@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,19 +20,19 @@ import '../../extensions.dart';
 import '../../logger.dart';
 import '../websocket.dart';
 
-Future<LiveKitWebSocketIO> lkWebSocketConnect(
+Future<QriibKitWebSocketIO> qriibKitWebSocketConnect(
   Uri uri, {
   WebSocketEventHandlers? options,
   Map<String, String>? headers,
 }) =>
-    LiveKitWebSocketIO.connect(uri, options: options, headers: headers);
+    QriibKitWebSocketIO.connect(uri, options: options, headers: headers);
 
-class LiveKitWebSocketIO extends LiveKitWebSocket {
+class QriibKitWebSocketIO extends QriibKitWebSocket {
   final io.WebSocket _ws;
   final WebSocketEventHandlers? options;
   late final StreamSubscription _subscription;
 
-  LiveKitWebSocketIO._(
+  QriibKitWebSocketIO._(
     this._ws, [
     this.options,
   ]) {
@@ -66,23 +67,26 @@ class LiveKitWebSocketIO extends LiveKitWebSocket {
     try {
       _ws.add(data);
     } catch (_) {
-      logger.fine('[$objectId] send did throw ${_}');
+      logger.fine('[$objectId] send failed');
     }
   }
 
-  static Future<LiveKitWebSocketIO> connect(
+  static Future<QriibKitWebSocketIO> connect(
     Uri uri, {
     WebSocketEventHandlers? options,
     Map<String, String>? headers,
   }) async {
-    logger.fine('[WebSocketIO] Connecting(uri: ${uri.toString()})...');
+    logger.fine(
+      '[QriibKit WebSocket] Connecting to '
+      '${qriibKitUriOriginForLog(uri)}...',
+    );
     try {
       final ws = await io.WebSocket.connect(uri.toString(), headers: headers);
       logger.fine('[WebSocketIO] Connected');
-      return LiveKitWebSocketIO._(ws, options);
-    } catch (err) {
-      logger.severe('[WebSocketIO] did throw $err');
-      throw WebSocketException('Failed to connect', err);
+      return QriibKitWebSocketIO._(ws, options);
+    } catch (_) {
+      logger.severe('[QriibKit WebSocket] Connection failed');
+      throw const WebSocketException('QriibKit WebSocket connection failed');
     }
   }
 }

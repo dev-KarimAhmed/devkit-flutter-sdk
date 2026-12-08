@@ -1,4 +1,5 @@
-import '../proto/livekit_models.pb.dart' as lk_models;
+// Modified by Qriib.
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
 
 class PerformRpcParams {
   /// The unique participant identity of the destination.
@@ -58,7 +59,7 @@ class RpcError implements Exception {
     this.data,
   });
 
-  factory RpcError.fromProto(lk_models.RpcError error) {
+  factory RpcError.fromProto(qriibkitModels.RpcError error) {
     return RpcError(
       message: error.message,
       code: error.code,
@@ -66,8 +67,8 @@ class RpcError implements Exception {
     );
   }
 
-  lk_models.RpcError toProto() {
-    return lk_models.RpcError()
+  qriibkitModels.RpcError toProto() {
+    return qriibkitModels.RpcError()
       ..message = message
       ..code = code
       ..data = data ?? '';

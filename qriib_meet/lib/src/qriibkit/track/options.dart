@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -184,10 +185,10 @@ class ScreenShareCaptureOptions extends VideoCaptureOptions {
   @override
   Map<String, dynamic> toMediaConstraintsMap() {
     final constraints = super.toMediaConstraintsMap();
-    if (useiOSBroadcastExtension && lkPlatformIs(PlatformType.iOS)) {
+    if (useiOSBroadcastExtension && qriibKitPlatformIs(PlatformType.iOS)) {
       constraints['deviceId'] = 'broadcast-manual';
     }
-    if (lkPlatformIsDesktop()) {
+    if (qriibKitPlatformIsDesktop()) {
       if (deviceId != null) {
         constraints['deviceId'] = {'exact': deviceId};
       }

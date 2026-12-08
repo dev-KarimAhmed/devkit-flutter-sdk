@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,23 +20,23 @@ import 'token_source.dart';
 
 part 'jwt.g.dart';
 
-/// Parsed payload for a LiveKit-issued JWT.
-class LiveKitJwtPayload {
-  LiveKitJwtPayload._(this._claims);
+/// Parsed payload for a QriibKit-issued JWT.
+class QriibKitJwtPayload {
+  QriibKitJwtPayload._(this._claims);
 
-  factory LiveKitJwtPayload.fromClaims(Map<String, dynamic> claims) {
-    return LiveKitJwtPayload._(Map<String, dynamic>.from(claims));
+  factory QriibKitJwtPayload.fromClaims(Map<String, dynamic> claims) {
+    return QriibKitJwtPayload._(Map<String, dynamic>.from(claims));
   }
 
-  static LiveKitJwtPayload? fromToken(String token) {
+  static QriibKitJwtPayload? fromToken(String token) {
     try {
       final jwt = JWT.decode(token);
       final claims = jwt.payload;
       if (claims is Map<String, dynamic>) {
-        return LiveKitJwtPayload.fromClaims(claims);
+        return QriibKitJwtPayload.fromClaims(claims);
       }
       if (claims is Map) {
-        return LiveKitJwtPayload.fromClaims(Map<String, dynamic>.from(claims));
+        return QriibKitJwtPayload.fromClaims(Map<String, dynamic>.from(claims));
       }
     } on JWTException {
       return null;
@@ -67,10 +68,10 @@ class LiveKitJwtPayload {
   Map<String, String>? get attributes => _stringMapFor('attributes');
 
   /// Video-specific grants embedded in the token, if present.
-  LiveKitVideoGrant? get video {
+  QriibKitVideoGrant? get video {
     final raw = _claims['video'];
     if (raw is Map) {
-      return LiveKitVideoGrant.fromJson(Map<String, dynamic>.from(raw));
+      return QriibKitVideoGrant.fromJson(Map<String, dynamic>.from(raw));
     }
     return null;
   }
@@ -117,9 +118,9 @@ class LiveKitJwtPayload {
   }
 }
 
-/// LiveKit-specific video grants embedded within a JWT.
+/// QriibKit-specific video grants embedded within a JWT.
 @JsonSerializable()
-class LiveKitVideoGrant {
+class QriibKitVideoGrant {
   final String? room;
 
   @JsonKey(name: 'room_create')
@@ -152,7 +153,7 @@ class LiveKitVideoGrant {
   final bool? hidden;
   final bool? recorder;
 
-  const LiveKitVideoGrant({
+  const QriibKitVideoGrant({
     this.room,
     this.roomCreate,
     this.roomJoin,
@@ -167,15 +168,15 @@ class LiveKitVideoGrant {
     this.recorder,
   });
 
-  factory LiveKitVideoGrant.fromJson(Map<String, dynamic> json) =>
-      _$LiveKitVideoGrantFromJson(json);
-  Map<String, dynamic> toJson() => _$LiveKitVideoGrantToJson(this);
+  factory QriibKitVideoGrant.fromJson(Map<String, dynamic> json) =>
+      _$QriibKitVideoGrantFromJson(json);
+  Map<String, dynamic> toJson() => _$QriibKitVideoGrantToJson(this);
 }
 
 extension TokenSourceJwt on TokenSourceResponse {
   /// Decode the participant token and return the parsed payload, if valid.
-  LiveKitJwtPayload? get jwtPayload =>
-      LiveKitJwtPayload.fromToken(participantToken);
+  QriibKitJwtPayload? get jwtPayload =>
+      QriibKitJwtPayload.fromToken(participantToken);
 
   /// Returns `true` when the participant token is valid (not expired and past its not-before time).
   ///
@@ -210,30 +211,30 @@ extension TokenSourceJwt on TokenSourceResponse {
   }
 }
 
-/// Extension to extract LiveKit-specific claims from JWT tokens.
-extension LiveKitClaims on JWT {
-  LiveKitJwtPayload? get _liveKitPayload {
+/// Extension to extract QriibKit-specific claims from JWT tokens.
+extension QriibKitClaims on JWT {
+  QriibKitJwtPayload? get _qriibKitPayload {
     final claims = payload;
     if (claims is Map<String, dynamic>) {
-      return LiveKitJwtPayload.fromClaims(claims);
+      return QriibKitJwtPayload.fromClaims(claims);
     }
     if (claims is Map) {
-      return LiveKitJwtPayload.fromClaims(Map<String, dynamic>.from(claims));
+      return QriibKitJwtPayload.fromClaims(Map<String, dynamic>.from(claims));
     }
     return null;
   }
 
   /// The display name for the participant.
-  String? get name => _liveKitPayload?.name;
+  String? get name => _qriibKitPayload?.name;
 
   /// Custom metadata associated with the participant.
-  String? get metadata => _liveKitPayload?.metadata;
+  String? get metadata => _qriibKitPayload?.metadata;
 
   /// Custom attributes for the participant.
-  Map<String, String>? get attributes => _liveKitPayload?.attributes;
+  Map<String, String>? get attributes => _qriibKitPayload?.attributes;
 
   /// Video-specific grants embedded in the token.
-  LiveKitVideoGrant? get video => _liveKitPayload?.video;
+  QriibKitVideoGrant? get video => _qriibKitPayload?.video;
 }
 
 /// Validates whether the JWT token in the response is expired or invalid.

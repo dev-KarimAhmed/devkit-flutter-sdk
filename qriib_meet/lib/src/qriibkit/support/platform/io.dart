@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -18,7 +19,7 @@ import 'package:flutter/foundation.dart';
 
 import '../platform.dart';
 
-PlatformType lkPlatformImplementation() {
+PlatformType qriibKitPlatformImplementation() {
   if (Platform.isWindows) return PlatformType.windows;
   if (Platform.isFuchsia) return PlatformType.fuchsia;
   if (Platform.isMacOS) return PlatformType.macOS;
@@ -28,27 +29,27 @@ PlatformType lkPlatformImplementation() {
   throw UnsupportedError('Unknown Platform');
 }
 
-bool lkPlatformIsWebMobileImplementation() {
+bool qriibKitPlatformIsWebMobileImplementation() {
   return false;
 }
 
-bool lkPlatformIsTestImplementation() =>
+bool qriibKitPlatformIsTestImplementation() =>
     !kIsWeb && !kIsWasm && Platform.environment.containsKey('FLUTTER_TEST');
 
-bool lkE2EESupportedImplementation() {
+bool qriibKitE2EESupportedImplementation() {
   return [
     PlatformType.windows,
     PlatformType.linux,
     PlatformType.macOS,
     PlatformType.iOS,
     PlatformType.android,
-  ].contains(lkPlatformImplementation());
+  ].contains(qriibKitPlatformImplementation());
 }
 
-BrowserType lkBrowserImplementation() {
+BrowserType qriibKitBrowserImplementation() {
   return BrowserType.unknown;
 }
 
-BrowserVersion lkBrowserVersionImplementation() {
+BrowserVersion qriibKitBrowserVersionImplementation() {
   return const BrowserVersion(0, 0, 0);
 }

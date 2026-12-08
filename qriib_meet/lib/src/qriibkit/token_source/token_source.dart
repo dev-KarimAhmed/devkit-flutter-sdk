@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -103,7 +104,7 @@ class TokenRequestOptions {
   }
 }
 
-/// The JSON serializable format of the request sent to standard LiveKit token servers.
+/// The JSON serializable format of the request sent to standard QriibKit token servers.
 ///
 /// This is an internal wire format class that separates the public API ([TokenRequestOptions])
 /// from the JSON structure sent over the network.
@@ -141,10 +142,10 @@ class TokenSourceRequest {
   Map<String, dynamic> toJson() => _$TokenSourceRequestToJson(this);
 }
 
-/// Response containing the credentials needed to connect to a LiveKit room.
+/// Response containing the credentials needed to connect to a QriibKit room.
 @JsonSerializable()
 class TokenSourceResponse {
-  /// The WebSocket URL for the LiveKit server. Use this to establish the connection.
+  /// The WebSocket URL for the QriibKit server. Use this to establish the connection.
   @JsonKey(name: 'server_url')
   final String serverUrl;
 
@@ -199,8 +200,8 @@ abstract class TokenSourceFixed {
 /// production applications that need flexible authentication and room management.
 ///
 /// Common implementations:
-/// - [SandboxTokenSource]: For testing with LiveKit Cloud sandbox token server
-/// - [EndpointTokenSource]: For custom backend endpoints using LiveKit's JSON format
+/// - [SandboxTokenSource]: For testing with QriibKit Cloud sandbox token server
+/// - [EndpointTokenSource]: For custom backend endpoints using QriibKit's JSON format
 /// - [CachingTokenSource]: For caching credentials (or use the `.cached()` extension method)
 abstract class TokenSourceConfigurable {
   Future<TokenSourceResponse> fetch(TokenRequestOptions options);

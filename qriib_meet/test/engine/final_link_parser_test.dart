@@ -1,87 +1,93 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qriib_meet/src/engine/final_link_parser.dart';
-import 'package:qriib_meet/src/meetings/qriib_meeting_link_helpers.dart';
+import 'package:qriib_wiisaal/src/engine/final_link_parser.dart';
+import 'package:qriib_wiisaal/src/meetings/qriib_meet_exception.dart';
 
 void main() {
-  const parser = FinalLinkParser();
+  final parser = FinalLinkParser();
 
-  group('finalLinkFromResponse', () {
-    for (final wrapped in [false, true]) {
-      group(wrapped ? 'data envelope' : 'top-level response', () {
-        Map<String, dynamic> response(Map<String, dynamic> payload) =>
-            wrapped ? {'data': payload} : payload;
+  test('returns credentials from a non-expired final link', () {
+    final credentials = parser.parse(_finalLink(expiry: _futureExpiry));
 
-        test('trims a non-empty string without requiring a URL', () {
-          expect(finalLinkFromResponse(response({'final_link': ' \tlink\n'})),
-              'link');
-        });
-
-        test('returns null when final_link is missing', () {
-          expect(finalLinkFromResponse(response({})), isNull);
-        });
-
-        for (final value in <Object?>[null, '', ' \t\n', 42, false, [], {}]) {
-          test('returns null for ${value.runtimeType} value "$value"', () {
-            expect(
-                finalLinkFromResponse(response({'final_link': value})), isNull);
-          });
-        }
-      });
-    }
-
-    test('a data map takes precedence without falling back to top-level', () {
-      for (final payload in <Map<String, dynamic>>[
-        {},
-        {'final_link': ''},
-        {'final_link': 42},
-      ]) {
-        expect(finalLinkFromResponse({'final_link': 'outer', 'data': payload}),
-            isNull);
-      }
-      expect(
-          finalLinkFromResponse({
-            'final_link': 'outer',
-            'data': {'final_link': ' inner '},
-          }),
-          'inner');
-    });
-
-    test('non-map data leaves the top-level response in use', () {
-      for (final data in <Object?>[null, 'ignored', 42, []]) {
-        expect(finalLinkFromResponse({'final_link': ' outer ', 'data': data}),
-            'outer');
-      }
-    });
+    expect(credentials.isExpired, isFalse);
+    expect(credentials.connectionToken, isNotEmpty);
+    expect(credentials.roomId, isNull);
+    expect(credentials.toolToken, isNull);
   });
 
-  test('extracts full and nested tool credentials from a final link', () {
-    final outer = _jwt(<String, Object>{
-      'tool_token': 'tool-token',
-      'livkit_token': 'livekit-token',
-      'chat_token': 'chat-token',
-    });
-    final credentials = parser.parseForTool(
-      'https://example.invalid/login?token=$outer',
+  test('reads recording credentials without exposing them in errors', () {
+    final link = _recordingFinalLink(expiry: _futureExpiry);
+    final credentials = parser.parse(link);
+
+    expect(credentials.fullToken, Uri.parse(link).queryParameters['token']);
+    expect(credentials.roomId, 'room-1');
+    expect(credentials.toolToken, 'recording-token');
+  });
+
+  test('rejects an expired connection token without echoing it', () {
+    expect(
+      () => parser.parse(_finalLink(expiry: _pastExpiry)),
+      throwsA(
+        isA<QriibMeetException>().having(
+          (error) => error.message,
+          'message',
+          isNot(contains('eyJ')),
+        ),
+      ),
     );
-
-    expect(credentials.fullToken, outer);
-    expect(credentials.toolToken, 'tool-token');
-    expect(credentials.mediaToken, 'livekit-token');
-    expect(credentials.chatToken, 'chat-token');
   });
 
-  test('returns empty nested credentials for a malformed JWT token', () {
-    final credentials = parser.parseForTool(
-      'https://example.invalid/login?token=not-a-jwt',
+  test('rejects a final link without a token parameter', () {
+    expect(
+      () => parser.parse('https://example.invalid/login'),
+      throwsA(isA<QriibMeetException>()),
     );
-
-    expect(credentials.fullToken, 'not-a-jwt');
-    expect(credentials.toolToken, isEmpty);
-    expect(credentials.mediaToken, isEmpty);
-    expect(credentials.chatToken, isEmpty);
   });
+
+  test('reports clear error when an invitation link is passed instead of final_link', () {
+    expect(
+      () => parser.parse('https://example.invalid/rooms/invite?role=attendee'),
+      throwsA(
+        isA<QriibMeetException>().having(
+          (e) => e.message,
+          'message',
+          contains('invitation link instead of a final_link'),
+        ),
+      ),
+    );
+  });
+
+  test('accepts livekit_token as fallback to livkit_token', () {
+    final connectionToken = _jwt(<String, Object>{'exp': _futureExpiry});
+    final outer = _jwt(<String, Object>{'livekit_token': connectionToken});
+    final credentials = parser.parse('https://example.invalid/login?token=$outer');
+    expect(credentials.connectionToken, connectionToken);
+  });
+}
+
+int get _futureExpiry =>
+    DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/ 1000;
+int get _pastExpiry =>
+    DateTime.now().subtract(const Duration(hours: 1)).millisecondsSinceEpoch ~/
+    1000;
+
+String _finalLink({required int expiry}) {
+  final connectionToken = _jwt(<String, Object>{'exp': expiry});
+  final outer = _jwt(<String, Object>{'livkit_token': connectionToken});
+  return 'https://example.invalid/login?token=$outer';
+}
+
+String _recordingFinalLink({required int expiry}) {
+  final connectionToken = _jwt(<String, Object>{
+    'exp': expiry,
+    'room_id': 'room-1',
+  });
+  final outer = _jwt(<String, Object>{
+    'livkit_token': connectionToken,
+    'tool_token': 'recording-token',
+  });
+  return 'https://example.invalid/login?token=$outer';
 }
 
 String _jwt(Map<String, Object> payload) =>

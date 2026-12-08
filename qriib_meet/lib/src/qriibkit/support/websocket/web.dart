@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -24,20 +25,20 @@ import '../websocket.dart';
 
 // ignore: avoid_web_libraries_in_flutter
 
-Future<LiveKitWebSocketWeb> lkWebSocketConnect(
+Future<QriibKitWebSocketWeb> qriibKitWebSocketConnect(
   Uri uri, {
   WebSocketEventHandlers? options,
   Map<String, String>? headers, // |headers| will be ignored on web
 }) =>
-    LiveKitWebSocketWeb.connect(uri, options);
+    QriibKitWebSocketWeb.connect(uri, options);
 
-class LiveKitWebSocketWeb extends LiveKitWebSocket {
+class QriibKitWebSocketWeb extends QriibKitWebSocket {
   final web.WebSocket _ws;
   final WebSocketEventHandlers? options;
   late final StreamSubscription _messageSubscription;
   late final StreamSubscription _closeSubscription;
 
-  LiveKitWebSocketWeb._(
+  QriibKitWebSocketWeb._(
     this._ws, [
     this.options,
     Map<String, String>? headers, // ignore: unused_element_parameter
@@ -71,16 +72,16 @@ class LiveKitWebSocketWeb extends LiveKitWebSocket {
     _ws.send(Uint8List.fromList(data).toJS);
   }
 
-  static Future<LiveKitWebSocketWeb> connect(
+  static Future<QriibKitWebSocketWeb> connect(
     Uri uri, [
     WebSocketEventHandlers? options,
   ]) async {
-    final completer = Completer<LiveKitWebSocketWeb>();
+    final completer = Completer<QriibKitWebSocketWeb>();
     final ws = web.WebSocket(uri.toString());
     ws.onOpen
-        .listen((_) => completer.complete(LiveKitWebSocketWeb._(ws, options)));
-    ws.onError.listen((e) =>
-        completer.completeError(WebSocketException('Failed to connect', e)));
+        .listen((_) => completer.complete(QriibKitWebSocketWeb._(ws, options)));
+    ws.onError.listen((_) => completer.completeError(
+        const WebSocketException('QriibKit WebSocket connection failed')));
     return completer.future;
   }
 }

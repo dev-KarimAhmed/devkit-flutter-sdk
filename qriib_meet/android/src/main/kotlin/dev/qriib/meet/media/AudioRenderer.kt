@@ -12,6 +12,7 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ * Modified by Qriib.
  */
 
 package dev.qriib.meet.media
@@ -29,7 +30,7 @@ import java.nio.ByteOrder
  * Similar to iOS AudioRenderer implementation
  */
 class AudioRenderer(
-  private val audioTrack: LKAudioTrack,
+  private val audioTrack: QriibAudioTrack,
   private val binaryMessenger: BinaryMessenger,
   private val rendererId: String,
   private val targetFormat: RendererAudioFormat

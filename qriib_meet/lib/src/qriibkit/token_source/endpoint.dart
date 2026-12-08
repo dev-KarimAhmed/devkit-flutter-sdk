@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -16,24 +17,26 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../logger.dart';
 import 'token_source.dart';
 
 /// Error thrown when the token server responds with a non-success HTTP status code.
 class TokenSourceHttpException implements Exception {
-  /// The endpoint that returned the error.
+  /// The sanitized origin of the endpoint that returned the error.
   final Uri uri;
 
   /// The HTTP status code returned by the endpoint.
   final int statusCode;
 
-  /// The raw response body returned by the endpoint.
+  /// Empty when no response was received, otherwise a redaction marker.
   final String body;
 
-  const TokenSourceHttpException({
-    required this.uri,
+  TokenSourceHttpException({
+    required Uri uri,
     required this.statusCode,
-    required this.body,
-  });
+    required String body,
+  })  : uri = Uri.parse(qriibKitUriOriginForLog(uri)),
+        body = body.isEmpty ? '' : '[redacted]';
 
   @override
   String toString() {
@@ -51,7 +54,7 @@ class TokenSourceHttpException implements Exception {
 /// - Validates HTTP status codes (200-299) and throws appropriate errors for failures
 class EndpointTokenSource implements TokenSourceConfigurable {
   /// The URL endpoint for token generation.
-  /// This should point to your backend service that generates LiveKit tokens.
+  /// This should point to your backend service that generates QriibKit tokens.
   final Uri uri;
 
   /// The HTTP method to use for the token request (defaults to "POST").
@@ -94,6 +97,12 @@ class EndpointTokenSource implements TokenSourceConfigurable {
       request.body = requestBody;
       final streamedResponse = await httpClient.send(request);
       response = await http.Response.fromStream(streamedResponse);
+    } catch (_) {
+      throw TokenSourceHttpException(
+        uri: uri,
+        statusCode: 0,
+        body: '',
+      );
     } finally {
       if (shouldCloseClient) {
         httpClient.close();
@@ -108,7 +117,11 @@ class EndpointTokenSource implements TokenSourceConfigurable {
       );
     }
 
-    final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
-    return TokenSourceResponse.fromJson(responseBody);
+    try {
+      final responseBody = jsonDecode(response.body) as Map<String, dynamic>;
+      return TokenSourceResponse.fromJson(responseBody);
+    } catch (_) {
+      throw const FormatException('Invalid QriibKit token response');
+    }
   }
 }

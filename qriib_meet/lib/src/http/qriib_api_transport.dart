@@ -1,11 +1,10 @@
-import 'qriib_sdk_version.dart';
+import 'sdk_version.dart';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
 import '../core/qriib_api_exception.dart';
 import '../core/qriib_credentials.dart';
-import 'qriib_api_error.dart';
 import 'qriib_request_signer.dart';
 
 enum QriibCredentialScope { organization, project }
@@ -33,19 +32,16 @@ class QriibApiTransport {
     required String path,
     Map<String, dynamic>? queryParameters,
     Object? data,
-    bool signed = true,
   }) async {
     final credentials = _credentialsFor(scope);
     final target = _target(path, queryParameters ?? const {});
     final rawBody = _isRead(method) ? null : jsonEncode(data ?? const {});
-    final signature = signed
-        ? QriibRequestSigner.sign(
-            secretKey: credentials.secretKey,
-            method: method,
-            requestTarget: _signingTarget(target),
-            rawBody: rawBody,
-          )
-        : null;
+    final signature = QriibRequestSigner.sign(
+      secretKey: credentials.secretKey,
+      method: method,
+      requestTarget: _signingTarget(target),
+      rawBody: rawBody,
+    );
     try {
       final response = await _dio.request<dynamic>(
         target.substring(1),
@@ -53,15 +49,15 @@ class QriibApiTransport {
         options: Options(
           method: method,
           contentType: Headers.jsonContentType,
-          headers: <String, String>{
+          headers: {
             'X-Qriib-SDK': qriibSdkHeader,
             'key': credentials.apiKey,
-            if (signature != null) 'hash-signature': signature,
+            'hash-signature': signature
           },
         ),
       );
       if ((response.statusCode ?? 200) >= 400) {
-        throw qriibApiError(
+        throw _apiError(
           message: _messageFrom(response.data) ?? 'The request was rejected.',
           statusCode: response.statusCode,
           response: response.data,
@@ -72,7 +68,7 @@ class QriibApiTransport {
       rethrow;
     } on DioException catch (error) {
       final response = error.response;
-      throw qriibApiError(
+      throw _apiError(
         message: _messageFrom(response?.data) ?? _dioMessage(error),
         statusCode: response?.statusCode,
         response: response?.data,
@@ -82,18 +78,15 @@ class QriibApiTransport {
 
   void close() => _dio.close();
 
-  _QriibCredentials _credentialsFor(QriibCredentialScope scope) =>
-      switch (scope) {
+  _Credentials _credentialsFor(QriibCredentialScope scope) => switch (scope) {
         QriibCredentialScope.organization when organization != null =>
-          _QriibCredentials(organization!.apiKey, organization!.secretKey),
+          _Credentials(organization!.apiKey, organization!.secretKey),
         QriibCredentialScope.project when project != null =>
-          _QriibCredentials(project!.apiKey, project!.secretKey),
+          _Credentials(project!.apiKey, project!.secretKey),
         QriibCredentialScope.organization => throw const QriibApiException(
-            'Organization credentials are required for this request.',
-          ),
+            'Organization credentials are required for this request.'),
         QriibCredentialScope.project => throw const QriibApiException(
-            'Project credentials are required for this request.',
-          ),
+            'Project credentials are required for this request.'),
       };
 
   String _signingTarget(String target) {
@@ -115,26 +108,19 @@ class QriibApiTransport {
   static String _target(String path, Map<String, dynamic> queryParameters) {
     if (queryParameters.isEmpty) return path;
     final query = queryParameters.entries
-        .map(
-          (entry) =>
-              '${_encodeQuery(entry.key)}=${_encodeQuery(entry.value.toString())}',
-        )
+        .map((entry) =>
+            '${_encodeQuery(entry.key)}=${_encodeQuery(entry.value.toString())}')
         .join('&');
     return '$path?$query';
   }
 
   static String _encodeQuery(String value) =>
       Uri.encodeQueryComponent(value).replaceAll('%20', '+');
-
   static bool _isRead(String method) =>
       method.toUpperCase() == 'GET' || method.toUpperCase() == 'DELETE';
-
-  static Map<String, dynamic> _asMap(Object? data) {
-    if (data is Map<String, dynamic>) return data;
-    if (data is Map) return Map<String, dynamic>.from(data);
-    return <String, dynamic>{'data': data};
-  }
-
+  static Map<String, dynamic> _asMap(Object? data) => data is Map
+      ? Map<String, dynamic>.from(data)
+      : <String, dynamic>{'data': data};
   static String? _messageFrom(Object? response) {
     if (response is! Map) return null;
     final message = response['message'];
@@ -143,17 +129,29 @@ class QriibApiTransport {
     return error is String && error.isNotEmpty ? error : null;
   }
 
-  static String _dioMessage(DioException error) {
-    final message = error.message;
-    if (message != null && message.isNotEmpty) return message;
-    final cause = error.error;
-    return cause == null ? error.type.name : '${error.type.name}: $cause';
-  }
+  static String _dioMessage(DioException error) =>
+      error.message?.isNotEmpty == true ? error.message! : error.type.name;
+  static QriibApiException _apiError({
+    required String message,
+    required int? statusCode,
+    required Object? response,
+  }) =>
+      switch (statusCode) {
+        400 || 422 => QriibValidationException(message,
+            statusCode: statusCode, response: response),
+        401 || 403 => QriibAuthenticationException(message,
+            statusCode: statusCode, response: response),
+        404 => QriibNotFoundException(message,
+            statusCode: statusCode, response: response),
+        429 => QriibRateLimitException(message,
+            statusCode: statusCode, response: response),
+        _ => QriibApiException(message,
+            statusCode: statusCode, response: response),
+      };
 }
 
-class _QriibCredentials {
-  const _QriibCredentials(this.apiKey, this.secretKey);
-
+class _Credentials {
+  const _Credentials(this.apiKey, this.secretKey);
   final String apiKey;
   final String secretKey;
 }

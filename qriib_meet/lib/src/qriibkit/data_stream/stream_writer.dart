@@ -1,10 +1,11 @@
+// Modified by Qriib.
 import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:fixnum/fixnum.dart';
 
 import '../core/engine.dart';
-import '../proto/livekit_models.pb.dart' as lk_models;
+import '../proto/qriibkit_models.pb.dart' as qriibkitModels;
 import '../types/data_stream.dart';
 import '../types/other.dart';
 import '../utils.dart';
@@ -57,11 +58,11 @@ class WritableStream<T> implements StreamWriter<T> {
 
   @override
   Future<void> close() async {
-    final trailer = lk_models.DataStream_Trailer(
+    final trailer = qriibkitModels.DataStream_Trailer(
       streamId: streamId,
     );
-    final trailerPacket = lk_models.DataPacket(
-      kind: lk_models.DataPacket_Kind.RELIABLE,
+    final trailerPacket = qriibkitModels.DataPacket(
+      kind: qriibkitModels.DataPacket_Kind.RELIABLE,
       destinationIdentities: destinationIdentities,
       streamTrailer: trailer,
     );
@@ -73,13 +74,13 @@ class WritableStream<T> implements StreamWriter<T> {
   Future<void> write(T chunk) async {
     for (final content in splitChunk(chunk, kStreamChunkSize)) {
       await engine.waitForBufferStatusLow(Reliability.reliable);
-      final chunk = lk_models.DataStream_Chunk(
+      final chunk = qriibkitModels.DataStream_Chunk(
         content: content,
         streamId: streamId,
         chunkIndex: Int64(chunkId),
       );
-      final chunkPacket = lk_models.DataPacket(
-        kind: lk_models.DataPacket_Kind.RELIABLE,
+      final chunkPacket = qriibkitModels.DataPacket(
+        kind: qriibkitModels.DataPacket_Kind.RELIABLE,
         destinationIdentities: destinationIdentities,
         streamChunk: chunk,
       );

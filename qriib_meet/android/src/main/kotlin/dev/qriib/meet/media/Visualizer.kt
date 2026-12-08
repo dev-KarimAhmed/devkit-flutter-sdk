@@ -12,6 +12,7 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ * Modified by Qriib.
  */
 
 package dev.qriib.meet.media
@@ -29,14 +30,14 @@ class Visualizer(
     private var barCount: Int,
     private var isCentered: Boolean,
     private var smoothTransition: Boolean,
-    audioTrack: LKAudioTrack,
+    audioTrack: QriibAudioTrack,
     binaryMessenger: BinaryMessenger,
     visualizerId: String
 ) : EventChannel.StreamHandler, AudioTrackSink {
     private var eventChannel: EventChannel? = null
     private var eventSink: EventChannel.EventSink? = null
     private var ffiAudioAnalyzer = FFTAudioAnalyzer()
-    private var audioTrack: LKAudioTrack? = audioTrack
+    private var audioTrack: QriibAudioTrack? = audioTrack
     private var amplitudes: FloatArray = FloatArray(0)
     private var bands: FloatArray
     private var loPass: Int = 0
@@ -113,7 +114,6 @@ class Visualizer(
         audioTrack.addSink(this)
     }
 }
-
 private fun centerBands(bands: FloatArray): FloatArray {
     val centeredBands = FloatArray(bands.size)
     var leftIndex = bands.size / 2;
@@ -207,4 +207,3 @@ private fun calculateAmplitudeBarsFromFFT(
 
     return amplitudes
 }
-

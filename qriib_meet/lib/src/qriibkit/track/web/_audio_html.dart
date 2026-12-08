@@ -1,4 +1,5 @@
 // Copyright 2024 LiveKit, Inc.
+// Modified by Qriib.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,8 +22,8 @@ import 'package:web/web.dart' as web;
 // ignore: implementation_imports
 import 'package:dart_webrtc/src/media_stream_track_impl.dart'; // import_sorter: keep
 
-const audioContainerId = 'livekit_audio_container';
-const audioPrefix = 'livekit_audio_';
+const audioContainerId = 'qriibkit_audio_container';
+const audioPrefix = 'qriibkit_audio_';
 
 web.AudioContext _audioContext = web.AudioContext();
 Map<String, web.Element> _audioElements = {};
