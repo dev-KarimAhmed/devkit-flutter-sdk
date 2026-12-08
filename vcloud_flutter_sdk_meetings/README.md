@@ -1,5 +1,7 @@
 # V.cloud Flutter Meetings
 
+[Qriib developer documentation](https://developers.qriib.dev/)
+
 `vcloud_flutter_sdk_meetings` is the Flutter meeting-launch companion to the
 lightweight [`vcloud`](../vcloud_flutter_sdk) REST SDK. It takes a V.cloud
 meeting `finalLink` and opens the meeting UI supplied by `meet_tool` and

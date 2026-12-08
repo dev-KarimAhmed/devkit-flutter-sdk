@@ -12,6 +12,8 @@
 
 # LiveKit Flutter SDK
 
+[Qriib developer documentation](https://developers.qriib.dev/)
+
 <!--BEGIN_DESCRIPTION-->
 Use this SDK to add realtime video, audio and data features to your Flutter app. By connecting to <a href="https://livekit.io/">LiveKit</a> Cloud or a self-hosted server, you can quickly build applications such as multi-modal AI, live streaming, or video calls with just a few lines of code.
 <!--END_DESCRIPTION-->
